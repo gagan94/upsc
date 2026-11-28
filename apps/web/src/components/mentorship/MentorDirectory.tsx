@@ -23,6 +23,7 @@ export function MentorDirectory() {
   const [loading, setLoading] = useState(true);
   const [moreLoading, setMoreLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [moreError, setMoreError] = useState(false);
   const seq = useRef(0);
 
   const remember = (list: Card[]) =>
@@ -35,6 +36,8 @@ export function MentorDirectory() {
     const mine = ++seq.current;
     setLoading(true);
     setError(false);
+    setMoreError(false);
+    setMoreLoading(false);
     try {
       const page = await apiFetch<Page>(buildMentorsQuery(f));
       if (mine !== seq.current) return;
@@ -53,16 +56,19 @@ export function MentorDirectory() {
   }, [filters, load]);
 
   const more = async () => {
+    const mine = seq.current;
     setMoreLoading(true);
+    setMoreError(false);
     try {
       const page = await apiFetch<Page>(buildMentorsQuery(filters, cursor));
+      if (mine !== seq.current) return;
       setCards((c) => [...c, ...page.mentors]);
       setCursor(page.nextCursor);
       remember(page.mentors);
     } catch {
-      setError(true);
+      if (mine === seq.current) setMoreError(true);
     } finally {
-      setMoreLoading(false);
+      if (mine === seq.current) setMoreLoading(false);
     }
   };
 
@@ -93,7 +99,16 @@ export function MentorDirectory() {
               <MentorCard key={m.id} mentor={m} />
             ))}
           </ul>
-          {cursor ? (
+          {moreError ? (
+            <Banner tone="error">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>We couldn&apos;t load more mentors.</span>
+                <Button variant="secondary" size="sm" onClick={() => void more()}>
+                  Try again
+                </Button>
+              </div>
+            </Banner>
+          ) : cursor ? (
             <div className="text-center">
               <Button variant="secondary" loading={moreLoading} onClick={() => void more()}>
                 Load more
