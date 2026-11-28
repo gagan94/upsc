@@ -6,7 +6,8 @@ import { signTestToken, TEST_JWT_SECRET, TEST_SUPABASE_URL } from '../../test/to
 import type { Db } from '../db/db.module';
 import { newId } from '../db/ids';
 import { tasks, users } from '../db/schema';
-import { bookings, mentorProfiles } from '../db/schema/mentorship';
+import { FeedbackService } from './feedback.service';
+import { bookings, feedbackTaskAdds, mentorProfiles } from '../db/schema/mentorship';
 
 jest.setTimeout(30000);
 const MIN = 60_000;
@@ -144,6 +145,38 @@ describe('mentor feedback', () => {
     expect(g.body.feedback.tasks.map((t: { added: boolean }) => t.added)).toEqual([true, false]);
     const noDue = await call('post', `/bookings/${id}/feedback/tasks/${pub.body.feedback.tasks[1].id}/add`, 'f5-s');
     expect(noDue.body.task.scheduledStart).toBeNull();
+  });
+
+  it('concurrent first adds of a fresh suggestion create exactly one task and one add row', async () => {
+    const { id, s } = await setup('f7');
+    const pub = await publish(id, 'f7-m');
+    const sug = pub.body.feedback.tasks[0].id as string;
+    const rs = await Promise.all(
+      [0, 1, 2].map(() => call('post', `/bookings/${id}/feedback/tasks/${sug}/add`, 'f7-s')),
+    );
+    expect(rs.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(new Set(rs.map((r) => r.body.task.id)).size).toBe(1);
+    expect((await db.select().from(tasks).where(eq(tasks.userId, s))).filter((t) => t.title === 'Rewrite Q2')).toHaveLength(1);
+    const adds = await db.select().from(feedbackTaskAdds).where(eq(feedbackTaskAdds.bookingId, id));
+    expect(adds).toHaveLength(1);
+    expect(adds[0].taskId).toBe(rs[0].body.task.id);
+  });
+
+  it('losing the add race rolls back the new task and returns the winner (no orphan)', async () => {
+    const { id, s } = await setup('f8');
+    const pub = await publish(id, 'f8-m');
+    const sug = pub.body.feedback.tasks[0].id as string;
+    const winner = await call('post', `/bookings/${id}/feedback/tasks/${sug}/add`, 'f8-s');
+    // Simulate the race: the fast-path lookup misses (as if the winner had not committed yet).
+    const svc = app.get(FeedbackService) as unknown as { existingTask: (...a: unknown[]) => Promise<unknown> };
+    const spy = jest.spyOn(svc, 'existingTask').mockImplementationOnce(async () => null);
+    const loser = await call('post', `/bookings/${id}/feedback/tasks/${sug}/add`, 'f8-s');
+    expect(spy).toHaveBeenCalledTimes(2); // fast path (mocked miss) + post-rollback lookup
+    spy.mockRestore();
+    expect(loser.status).toBe(200);
+    expect(loser.body.task.id).toBe(winner.body.task.id);
+    expect((await db.select().from(tasks).where(eq(tasks.userId, s))).filter((t) => t.title === 'Rewrite Q2')).toHaveLength(1);
+    expect(await db.select().from(feedbackTaskAdds).where(eq(feedbackTaskAdds.bookingId, id))).toHaveLength(1);
   });
 
   it('only the student may add; unknown suggestion 404', async () => {
