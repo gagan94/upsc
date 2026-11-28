@@ -4,6 +4,8 @@ import { AdminApplicationsController, ApplicationsController } from './applicati
 import { ApplicationsService } from './applications.service';
 import { BookingsController, MentorBookingsController } from './bookings.controller';
 import { BookingsService } from './bookings.service';
+import { BookingFeedbackController, MentorFeedbackController } from './feedback.controller';
+import { FeedbackService } from './feedback.service';
 import { MentorProfileController } from './mentor-profile.controller';
 import { MentorProfileService } from './mentor-profile.service';
 import { MentorsController } from './mentors.controller';
@@ -19,10 +21,12 @@ import { PlaceholderVideoProvider, VIDEO_PROVIDER } from './video-provider';
     MentorsController,
     BookingsController,
     MentorBookingsController,
+    MentorFeedbackController,
+    BookingFeedbackController,
   ],
   providers: [
     ApplicationsService, MentorProfileService, MentorsService,
-    BookingsService,
+    BookingsService, FeedbackService,
     { provide: VIDEO_PROVIDER, useClass: PlaceholderVideoProvider },
   ],
   exports: [ApplicationsService, MentorsService, BookingsService],
