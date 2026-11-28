@@ -10,6 +10,8 @@ import { MentorProfileController } from './mentor-profile.controller';
 import { MentorProfileService } from './mentor-profile.service';
 import { MentorsController } from './mentors.controller';
 import { MentorsService } from './mentors.service';
+import { AdminReviewsController, ReviewsController } from './reviews.controller';
+import { ReviewsService } from './reviews.service';
 import { PlaceholderVideoProvider, VIDEO_PROVIDER } from './video-provider';
 
 @Module({
@@ -23,10 +25,12 @@ import { PlaceholderVideoProvider, VIDEO_PROVIDER } from './video-provider';
     MentorBookingsController,
     MentorFeedbackController,
     BookingFeedbackController,
+    ReviewsController,
+    AdminReviewsController,
   ],
   providers: [
     ApplicationsService, MentorProfileService, MentorsService,
-    BookingsService, FeedbackService,
+    BookingsService, FeedbackService, ReviewsService,
     { provide: VIDEO_PROVIDER, useClass: PlaceholderVideoProvider },
   ],
   exports: [ApplicationsService, MentorsService, BookingsService],
