@@ -46,6 +46,17 @@ export class BookingsController {
   async one(@CurrentUser() user: UserView, @Param('id') id: string) {
     return { booking: await this.bookings.get(user.id, bookingId(id)) };
   }
+
+  @Get(':id/room')
+  async room(@CurrentUser() user: UserView, @Param('id') id: string) {
+    return this.bookings.room(user.id, bookingId(id));
+  }
+
+  @Post(':id/end')
+  @HttpCode(200)
+  async end(@CurrentUser() user: UserView, @Param('id') id: string) {
+    return { booking: await this.bookings.end(user.id, bookingId(id)) };
+  }
 }
 
 @Controller('mentor/bookings')

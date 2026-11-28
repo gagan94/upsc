@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, desc, eq, gt, inArray, lt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { APP_CONFIG, type AppConfig } from '../common/config';
 import { AppError } from '../common/errors';
 import { DB, Db } from '../db/db.module';
 import { newId } from '../db/ids';
@@ -8,6 +9,7 @@ import { users } from '../db/schema';
 import { bookings, mentorFeedback, mentorProfiles, mentorReviews } from '../db/schema/mentorship';
 import { TasksService } from '../planner/tasks.service';
 import { MentorsService } from './mentors.service';
+import { VIDEO_PROVIDER, type VideoJoin, type VideoProvider } from './video-provider';
 
 export const ROOM_OPENS_BEFORE_MIN = 10;
 export const SETTLE_AFTER_END_MIN = 10;
@@ -49,7 +51,42 @@ export class BookingsService {
     @Inject(DB) private readonly db: Db,
     private readonly mentors: MentorsService,
     private readonly tasks: TasksService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(VIDEO_PROVIDER) private readonly video: VideoProvider,
   ) {}
+
+  private canEnd(b: BookingView, now: Date): boolean {
+    return b.status === 'confirmed' && (this.config.demoMode || now.getTime() >= new Date(b.startAt).getTime());
+  }
+
+  async room(userId: string, bookingId: string): Promise<{ booking: BookingView; video: VideoJoin; canEnd: boolean; now: string }> {
+    const booking = await this.get(userId, bookingId);
+    const now = new Date();
+    if (!this.config.demoMode && now.getTime() < new Date(booking.roomOpensAt).getTime()) {
+      throw new AppError(409, 'room_not_open', 'The session room is not open yet', { opensAt: booking.roomOpensAt });
+    }
+    const [p] = await this.db
+      .select({ link: mentorProfiles.meetingLink })
+      .from(mentorProfiles)
+      .where(eq(mentorProfiles.userId, booking.mentor.id));
+    const role = booking.mentor.id === userId ? 'mentor' : 'student';
+    const video = this.video.describe({ id: booking.id, mentorMeetingLink: p?.link ?? null }, { id: userId, role });
+    return { booking, video, canEnd: this.canEnd(booking, now), now: now.toISOString() };
+  }
+
+  async end(userId: string, bookingId: string): Promise<BookingView> {
+    const booking = await this.get(userId, bookingId);
+    if (booking.status === 'completed') return booking;
+    const now = new Date();
+    if (!this.canEnd(booking, now)) {
+      throw new AppError(409, 'room_not_open', 'The session has not started yet', { opensAt: booking.roomOpensAt });
+    }
+    await this.db
+      .update(bookings)
+      .set({ status: 'completed', completedAt: now })
+      .where(and(eq(bookings.id, bookingId), eq(bookings.status, 'confirmed')));
+    return this.get(userId, bookingId);
+  }
 
   /** Marks the user's confirmed bookings whose end + 10 min has passed as completed. */
   async settleDue(userId: string, now = new Date()): Promise<void> {

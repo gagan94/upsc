@@ -8,6 +8,7 @@ import { MentorProfileController } from './mentor-profile.controller';
 import { MentorProfileService } from './mentor-profile.service';
 import { MentorsController } from './mentors.controller';
 import { MentorsService } from './mentors.service';
+import { PlaceholderVideoProvider, VIDEO_PROVIDER } from './video-provider';
 
 @Module({
   imports: [PlannerModule],
@@ -19,7 +20,11 @@ import { MentorsService } from './mentors.service';
     BookingsController,
     MentorBookingsController,
   ],
-  providers: [ApplicationsService, MentorProfileService, MentorsService, BookingsService],
+  providers: [
+    ApplicationsService, MentorProfileService, MentorsService,
+    BookingsService,
+    { provide: VIDEO_PROVIDER, useClass: PlaceholderVideoProvider },
+  ],
   exports: [ApplicationsService, MentorsService, BookingsService],
 })
 export class MentorshipModule {}
