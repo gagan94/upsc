@@ -128,19 +128,24 @@ describe('bookings', () => {
     expect(loser.body.error.code).toBe('slot_taken');
   });
 
-  it('maps a unique violation from the insert to slot_taken (service level)', async () => {
+  it('insert-time unique index violation on (mentor_id, start_at) maps to slot_taken', async () => {
     const m = await makeMentor('uv-m');
     const s1 = await makeUser('uv-a');
     const s2 = await makeUser('uv-b');
     const slot = (await slotsOf(m, 'uv-a'))[8];
     const svc = app.get(BookingsService);
-    // A conflicting row appears after the availability check but before the insert.
+    // A zero-length row at the same start passes the overlap pre-check (end > start is false)
+    // but still collides on bookings_mentor_start_uq, so this reaches the 23505 mapping that
+    // guards the real two-transaction race. insertBooking is private; cast to call it directly.
     await db.insert(bookings).values({
-      id: newId(), studentId: s1, mentorId: m, startAt: new Date(slot.start), endAt: new Date(slot.end), goal: GOAL,
+      id: newId(), studentId: s1, mentorId: m, startAt: new Date(slot.start), endAt: new Date(slot.start), goal: GOAL,
     });
     await expect(
       (svc as any).insertBooking(s2, m, new Date(slot.start), new Date(slot.end), GOAL),
     ).rejects.toMatchObject({ status: 409, code: 'slot_taken' });
+    // Guard: prove the overlap pre-check alone would not have caught it.
+    expect((svc as any).overlaps).toBeDefined();
+    expect(await (svc as any).overlaps(db, m, new Date(slot.start), new Date(slot.end))).toBe(false);
   });
 
   it('rejects off-grid, too-soon, too-far and unknown slots with slot_unavailable', async () => {
