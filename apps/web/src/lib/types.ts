@@ -504,3 +504,82 @@ export interface QuestionReportInput {
   type: ReportType;
   text?: string;
 }
+
+// ---- Mentorship (Phase 6) ----
+export interface MentorCard {
+  id: string;
+  name: string;
+  headline: string;
+  expertiseTags: string[];
+  languages: string[];
+  sessionMinutes: number;
+  ratingAvg: number | null;
+  ratingCount: number;
+  nextSlot: string | null;
+  isSample: boolean;
+}
+export interface MentorReviewView {
+  stars: number;
+  body: string;
+  createdAt: string;
+  studentFirstName: string;
+}
+export interface MentorProfileView extends MentorCard {
+  bio: string;
+  reviews: MentorReviewView[];
+}
+export interface SlotView {
+  start: string;
+  end: string;
+}
+export interface BookingView {
+  id: string;
+  status: "confirmed" | "completed";
+  startAt: string;
+  endAt: string;
+  goal: string;
+  mentor: { id: string; name: string; headline: string; isSample: boolean };
+  student: { id: string; name: string };
+  feedbackPublished: boolean;
+  reviewed: boolean;
+  roomOpensAt: string;
+}
+export interface RoomView {
+  booking: BookingView;
+  video: { kind: "placeholder"; meetingLink: string | null; message: string };
+  canEnd: boolean;
+  now: string;
+}
+export interface FeedbackTaskView {
+  id: string;
+  title: string;
+  dueDate: string | null;
+  added: boolean;
+}
+export interface FeedbackView {
+  wentWell: string;
+  improve: string;
+  nextAction: string;
+  tasks: FeedbackTaskView[];
+  publishedAt: string;
+}
+export interface ApplicationPayload {
+  fullName: string;
+  headline: string;
+  background: string;
+  expertiseTags: string[];
+  languages: string[];
+  bio: string;
+  credentials: { label: string; link: string }[];
+}
+export interface ApplicationView {
+  id: string;
+  status: "draft" | "submitted" | "approved" | "rejected";
+  payload: ApplicationPayload;
+  reviewNotes: string | null;
+  submittedAt: string | null;
+}
+export interface AvailabilityView {
+  rules: { id: string; weekday: number; startMinute: number; endMinute: number }[];
+  blocks: { id: string; date: string }[];
+}
