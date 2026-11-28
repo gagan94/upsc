@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ErrorPanel } from "@/components/ErrorPanel";
+import { BookedBanner } from "@/components/mentorship/BookedBanner";
+import { MentorDirectory } from "@/components/mentorship/MentorDirectory";
 import { MentorshipTabs } from "@/components/mentorship/MentorshipTabs";
 import { SessionsList } from "@/components/mentorship/SessionsList";
 import { loadOrNull } from "@/components/settings/SettingsPage";
@@ -11,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 type Data = { isMentor: boolean; bookings: BookingView[] | null };
 
-export default async function MentorshipPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function MentorshipPage({ searchParams }: { searchParams: Promise<{ tab?: string; booked?: string }> }) {
   const sp = await searchParams;
   const tab: MentorshipTabId = isMentorshipTab(sp.tab) ? sp.tab : "sessions";
 
@@ -40,9 +42,12 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
       </div>
       <MentorshipTabs tab={tab}>
         {data.bookings !== null ? (
-          <SessionsList bookings={data.bookings} mode={tab === "history" ? "history" : "upcoming"} />
+          <>
+            {tab === "sessions" && sp.booked === "1" ? <BookedBanner /> : null}
+            <SessionsList bookings={data.bookings} mode={tab === "history" ? "history" : "upcoming"} />
+          </>
         ) : tab === "mentors" ? (
-          <div data-testid="mentors-tab-placeholder" />
+          <MentorDirectory />
         ) : (
           <div data-testid="apply-tab-placeholder" />
         )}

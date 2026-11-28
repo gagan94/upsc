@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 
@@ -12,6 +12,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/mentorship",
   useSearchParams: () => new URLSearchParams(),
 }));
+
+vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), apiFetch: vi.fn().mockResolvedValue({ mentors: [], nextCursor: null }) }));
 
 import MentorshipPage from "./page";
 
@@ -53,10 +55,17 @@ describe("MentorshipPage", () => {
     expect(serverApi).toHaveBeenCalledWith("/bookings?status=history");
   });
 
-  it("mentors and apply tabs render placeholders without fetching bookings", async () => {
+  it("mentors tab renders the directory without fetching bookings", async () => {
     render(await MentorshipPage({ searchParams: Promise.resolve({ tab: "mentors" }) }));
-    expect(screen.getByTestId("mentors-tab-placeholder")).toBeInTheDocument();
+    expect(screen.getByRole("search")).toBeInTheDocument();
     expect(serverApi).not.toHaveBeenCalledWith(expect.stringContaining("/bookings"));
+  });
+
+  it("shows a dismissible success banner after booking", async () => {
+    render(await MentorshipPage({ searchParams: Promise.resolve({ tab: "sessions", booked: "1" }) }));
+    expect(screen.getByRole("status")).toHaveTextContent("Session booked");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/Session booked/)).toBeNull();
   });
 
   it("shows the workspace link to mentors", async () => {

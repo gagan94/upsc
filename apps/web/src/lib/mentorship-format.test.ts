@@ -21,8 +21,8 @@ describe("formatSessionTime", () => {
 
 describe("starsLabel", () => {
   it("handles none and some", () => {
-    expect(starsLabel(null, 0)).toBe("No reviews yet");
-    expect(starsLabel(4.5, 2)).toBe("4.5 (2 reviews)");
-    expect(starsLabel(5, 1)).toBe("5.0 (1 review)");
+    expect(starsLabel(null, 0)).toBe("New mentor · No ratings yet");
+    expect(starsLabel(4.5, 12)).toBe("★ 4.5 · 12 ratings");
+    expect(starsLabel(5, 1)).toBe("★ 5.0 · 1 rating");
   });
 });

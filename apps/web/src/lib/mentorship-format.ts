@@ -18,6 +18,6 @@ export function formatSessionTime(iso: string): string {
 }
 
 export function starsLabel(avg: number | null, count: number): string {
-  if (avg === null || count === 0) return "No reviews yet";
-  return `${avg.toFixed(1)} (${count} ${count === 1 ? "review" : "reviews"})`;
+  if (avg === null || count === 0) return "New mentor · No ratings yet";
+  return `★ ${avg.toFixed(1)} · ${count} ${count === 1 ? "rating" : "ratings"}`;
 }
