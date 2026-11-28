@@ -17,6 +17,8 @@ export const FEATURE_KEYS = [
   'practice.session',
   'practice.pyq',
   'practice.mistake_notebook',
+  'mentorship.book',
+  'mentor.apply',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];

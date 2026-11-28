@@ -71,6 +71,13 @@
       "when": 1793340773465,
       "tag": "0009_perpetual_ben_urich",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795884849973,
+      "tag": "0010_young_loki",
+      "breakpoints": true
     }
   ]
 }

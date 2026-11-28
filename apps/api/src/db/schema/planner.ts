@@ -21,7 +21,7 @@ export const TASK_STATUSES = ['todo', 'in_progress', 'completed', 'skipped'] as 
 export const TASK_SOURCES = ['manual', 'starter_plan', 'system', 'seed'] as const;
 
 export interface TaskLink {
-  type: 'practice_set' | 'lesson' | 'note';
+  type: 'practice_set' | 'lesson' | 'note' | 'mentor_session';
   id?: string;
   href?: string;
 }
