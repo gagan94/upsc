@@ -28,6 +28,10 @@ Single source of truth for product decisions made with the owner, and for calls 
 | D20 | **Payments, subscriptions billing and live video are deferred** (Phase 9). Demo mentorship is free with a pasted meeting link. | Owner |
 | D21 | Phase order: 0 Demo shell → 1 Plan & practise → 2 Current affairs & Notes → 3 AI core → 4 Mains/revision/progress → 5 Community → 6 Mentorship (free) → 7 Mocks & reference → 8 Learn → 9 Pre-launch. See `99-roadmap.md` §2. | Owner (stack/deferrals); author (ordering within) |
 | D22 | **Authentication via Supabase Auth** (email/password + Google); Neon stays the app database; API verifies Supabase JWTs and keeps roles in its own `identity.users` table. Replaces self-built sessions/Argon2id/Google OAuth from spec 02 for v1. | Owner suggestion; author recommended auth-only (not Supabase DB) |
+| D23 | **Mentor vetting is a simple admin approval screen for now** (approve / reject with a reason). No automated credentials verification; uploaded credentials are stored and viewable by the admin only. Resolves O3 for Phase 6. | Owner 2026-11-28 |
+| D24 | **In-platform live video is the end goal** (LiveKit, Phase 9), but Phase 6 builds the full mentorship flow around a **session room page with a placeholder call area** (+ "join via meeting link" fallback) behind a small video-provider interface, so LiveKit is a swap, not a rebuild. After each session: **student rates/reviews the mentor and the mentor gives written feedback to the student** (both). **Student reviews are public** (shown on the mentor profile); **mentor feedback to the student is private** (student + mentor + admin only). Refines D20. | Owner 2026-11-28 |
+| D25 | **Cancellation, rescheduling and no-show policy for mentor sessions is deferred** (Phase 9 / pre-launch backlog). Phase 6 booking: mentor sets weekly availability, student picks a slot Calendly-style, slot is held on booking, times in IST. | Owner 2026-11-28 |
+| D26 | **Pre-session preparation (student shares goals/questions/materials with the mentor) is out of Phase 6**; backlog item. | Owner 2026-11-28 |
 
 ## Calls made by the spec author (owner has not confirmed; challenge freely)
 
@@ -38,6 +42,10 @@ Single source of truth for product decisions made with the owner, and for calls 
 | A3 | Entitlements are data (plan -> feature keys + quotas), checked in one place. | Plan tiers are undecided (D12). |
 | A4 | Platform fee on paid mentor sessions is a configurable percentage, default to be set by owner. | Not discussed. |
 | A5 | Roles: `student`, `mentor`, `moderator`, `content_editor`, `admin`. A user can be student and mentor. | Figma shows a "Mentor workspace" next to the student view and a moderation queue. |
+| A6 | Phase 1: practice subjects are Prelims GS-I syllabus child nodes (level 3: Indian Polity, History, Geography, Economy, Environment, Science & Technology; CSAT keeps its own node); a question belongs to one node. | Catalog subjects overlap Mains nodes and would have merged subjects in the builder (ruling R13). |
+| A7 | Phase 1: the starter plan is rule-based (no AI); recurring tasks are out of scope. | AI planning is Phase 3. |
+| A8 | Phase 1: marking default for GS Paper I is +2 correct / −0.66 wrong / 0 skipped, stored per session so it can change; learning mode shows accuracy only. | Owner said "defaults"; configurable by design. |
+| A9 | Phase 1: all seeded questions are labelled "Sample question" (never PYQs); exam-date countdowns are labelled "Illustrative"; "How others answered" needs ≥ 100 first attempts. | Honesty about content that is not yet real. |
 
 ## Open decisions (need the owner; not blocking spec drafts)
 
@@ -45,7 +53,7 @@ Single source of truth for product decisions made with the owner, and for calls 
 |---|----------|--------|
 | O1 | Which features are free vs paid, and the quota numbers? | 03, all gated features |
 | O2 | Platform fee % and payout schedule for mentors; refund policy for cancelled/no-show sessions. | 17 |
-| O3 | Are mentors vetted manually by admin only, or also by credentials checks? (Figma has application + credentials upload.) | 16, 18 |
+| O3 | ~~Are mentors vetted manually by admin only, or also by credentials checks?~~ **Resolved: see D23** (admin approval only for now; revisit credentials checks pre-launch). | 16, 18 |
 | O4 | Is the All-India mock test series scheduled by admin only, and is it paid? | 08 |
 | O5 | Data/legal: copyright/licensing for article text from The Hindu / Indian Express / PIB is owned by the separate news service, not this platform. Confirm. | 06 |
 | O6 | Brand name and domain (Figma uses "AI UPSC" as a working name). | 00, 02 |

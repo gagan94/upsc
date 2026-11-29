@@ -7,6 +7,8 @@ export interface AppConfig {
   supabase: { url: string; jwtSecret?: string };
   demoPassword: string;
   production: boolean;
+  /** DEMO_MODE=true: mentorship room opens and End session works at any time. */
+  demoMode: boolean;
 }
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
@@ -26,5 +28,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     },
     demoPassword: env.DEMO_PASSWORD ?? '',
     production: env.NODE_ENV === 'production',
+    demoMode: env.DEMO_MODE === 'true',
   };
 }

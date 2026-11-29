@@ -7,6 +7,12 @@ import { seedId } from './ids';
 export const DEMO_USERS = [
   { email: 'student@example.com', name: 'Vinayaka', roles: ['student'] },
   { email: 'admin@example.com', name: 'Admin', roles: ['admin'] },
+  { email: 'newstudent@example.com', name: 'New Student', roles: ['student'] },
+  { email: 'mentor1@example.com', name: 'Ananya Sharma', roles: ['student', 'mentor'] },
+  { email: 'mentor2@example.com', name: 'Rahul Menon', roles: ['student', 'mentor'] },
+  { email: 'mentor3@example.com', name: 'Meera Iyer', roles: ['student', 'mentor'] },
+  { email: 'student2@example.com', name: 'Second Student', roles: ['student'] },
+  { email: 'applicant@example.com', name: 'Applicant One', roles: ['student'] },
 ] as const;
 
 export async function seedIdentity(db: Db, ctx: SeedContext): Promise<void> {

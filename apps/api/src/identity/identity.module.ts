@@ -22,7 +22,7 @@ export class IdentityModule {
         AuthGuard,
         RolesGuard,
       ],
-      exports: [TokenVerifier, UsersService, AuthGuard, RolesGuard],
+      exports: [APP_CONFIG, TokenVerifier, UsersService, AuthGuard, RolesGuard],
     };
   }
 }
