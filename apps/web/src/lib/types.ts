@@ -579,6 +579,11 @@ export interface ApplicationView {
   reviewNotes: string | null;
   submittedAt: string | null;
 }
+export type AdminApplicationView = ApplicationView & {
+  userId: string;
+  applicantName: string;
+  applicantEmail: string;
+};
 export interface AvailabilityView {
   rules: { id: string; weekday: number; startMinute: number; endMinute: number }[];
   blocks: { id: string; date: string }[];
