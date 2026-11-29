@@ -31,7 +31,7 @@ Status key: `[ ]` not started, `[~]` in progress / partial, `[x]` done (first dr
 | 99 | `99-roadmap.md` | Build phases, task-breakdown guidance, open decisions register | [x] |
 
 ## Next action
-Phase 0 plan written: `docs/superpowers/plans/2026-10-27-phase-0-demo-shell.md` (15 tasks). Awaiting owner review + execution-method choice. Then write the Phase 1 plan.
+Phase 6 (Mentorship, free) is implemented on branch `phase-6-mentorship`. Live migration, seed, `DEMO_MODE=true` on Render, deploy (`SMOKE OK`) and the browser click-through (`scripts/e2e/phase6.mjs`) are pending: see `docs/demo/phase-6.md` and `docs/superpowers/phase-6-followups.md`.
 
 ## Session log
 - 2026-10-27: Brainstorm done (see `DECISIONS.md`). Figma file fully indexed (`figma/FRAME_INDEX.md`, 1,041 top-level frames). Tracking files created. Spec writing started.
@@ -42,3 +42,4 @@ Phase 0 plan written: `docs/superpowers/plans/2026-10-27-phase-0-demo-shell.md` 
 - 2026-10-28: Phase 0 code complete on branch `phase-0-demo-shell` (14 tasks + final-review fix wave, 28 commits). Live deployment pending owner accounts (Neon, Supabase, Render, Vercel) — see `docs/demo/phase-0.md`, `docs/superpowers/phase-0-followups.md`.
 - 2026-10-30: Phase 1 (Plan & practise) implemented on branch `phase-1-build` (API, web, seed, e2e script, runbook). Live migration, seed, deploy and e2e verification are pending — see `docs/demo/phase-1.md` and `docs/superpowers/phase-1-followups.md`.
 - 2026-10-30: **Phase 1 live and merged** (PR #4 + boundary fix). Web https://upsc-web-rho.vercel.app, API https://upsc-api.onrender.com. Smoke 10/10, browser click-through 30/30. 20 feature tasks + final review fix wave + a production-only server/client boundary fix. Next: Phase 2 (Current affairs & Notes) — plan not yet written.
+- 2026-11-29: Phase 6 (Mentorship, free) implemented on branch `phase-6-mentorship` (API, web, seed, e2e script, runbook). Live migration, seed, deploy and e2e verification are pending — see `docs/demo/phase-6.md` and `docs/superpowers/phase-6-followups.md`.
