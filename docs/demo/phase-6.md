@@ -29,7 +29,7 @@ Passwords are never written here: every account uses `DEMO_PASSWORD` from the ow
 
 - [ ] `DEMO_MODE=true` is set on the Render API service (and the service restarted). Without it the room only opens 10 minutes before the start and **End session fails with 409 `room_not_open`** for the "starting soon" booking. Turn it off again after the demo.
 - [ ] The migration is applied and the seed has run (`./scripts/deploy.sh` does both; or `pnpm --filter @upsc/api db:migrate` then the seed CLI from the owner's `.env`, never with `NODE_ENV=production`).
-- [ ] **The seed replays on every deploy.** A re-seed (a) moves the "starting soon" booking to `now + 5 minutes` and sets it back to confirmed, and (b) resets the approved applicant's `mentor` role to student while keeping their mentor profile. So: **re-seed right before the demo**, and **approve the applicant live during the demo, after the last deploy**. If you deploy after approving, the applicant loses the workspace until approved again.
+- [ ] **The seed replays on every deploy.** A re-seed (a) moves the "starting soon" booking to `now + 5 minutes` and sets it back to confirmed, and (b) resets the demo's one-time data: the applicant goes back to a pending application with no mentor profile and the student role, and feedback, reviews and added feedback tasks on the seeded sessions are cleared. So: **re-seed right before the demo**, and **approve the applicant live during the demo, after the last deploy**. If you deploy after approving, the applicant is pending again.
 - [ ] After a re-seed, the starting-soon session is only usable for about 15 minutes with DEMO_MODE off, and any time before it is completed with DEMO_MODE on. Do the room steps early.
 - [ ] Open the site 2 minutes early to wake the free-tier API; Supabase project not paused.
 - [ ] `scripts/smoke.sh "$WEB_URL"` prints `SMOKE OK`.
@@ -38,7 +38,7 @@ Passwords are never written here: every account uses `DEMO_PASSWORD` from the ow
 ## 4. The demo script (about 10 minutes)
 
 1. **Find a mentor (1 min).** Log in as `student@example.com`, open Mentorship, "Find mentors". Show the three cards with the "Sample profile" badge, filter by expertise or language, open Ananya Sharma: bio, rating, public reviews, no prices.
-2. **Book a slot (2 min).** On her profile pick a date and the first open time (IST), write a goal (10+ characters), review the summary and "Confirm booking". You land on My sessions with a "Session booked!" banner and the new card. (Bookings do not appear in the planner; only feedback tasks do, in step 5.)
+2. **Book a slot (2 min).** On her profile pick a date and the first open time (IST), write a goal (10+ characters), review the summary and "Confirm booking". You land on My sessions with a "Session booked!" banner and the new card. The booking also creates a "Mentor session with Ananya Sharma" task in the planner at that time.
 3. **Second student cannot take it (1 min).** In a private window log in as `student2@example.com`, open the same profile and date: the slot you booked is no longer offered.
 4. **Mentor side (3 min).** Log in as `mentor1@example.com`, Mentorship, "Mentor workspace": the booking is under Upcoming with the student's name and goal. Open the "Review my Polity answer-writing approach" session (the seeded starting-soon one), show the placeholder call area and "Join via meeting link", then "End session" and confirm ("End session now"). You land in the Session log: "Write feedback", fill the three sections, add two suggested tasks, "Publish feedback".
 5. **Feedback to the student (2 min).** As `student@example.com`, History: open a session with feedback ("Federalism answer structure"), read it, "Add to planner" on one suggested task and show it in the planner Backlog. Open the Meera Iyer session ("Essay structure feedback"), rate it and "Submit review", then open Meera's profile: the review is public. Show that student2 opening the same feedback URL gets an error page.
@@ -51,7 +51,7 @@ Passwords are never written here: every account uses `DEMO_PASSWORD` from the ow
 - **No cancel, reschedule or no-show handling** (D25): a booking goes confirmed, then completed, nothing else.
 - **No pre-session preparation** (D26).
 - **No notifications:** no email, in-app or calendar notices for bookings, feedback or approval.
-- Booked sessions are not shown on the planner; suggested tasks added from feedback are.
+- A booking adds a "Mentor session" task to the student's planner (seeded bookings do not have one); suggested tasks added from feedback reach it too.
 - Minimum notice is 12 hours and the horizon 30 days, so the seed supplies a "starting soon" booking and completed sessions; the demo does not depend on waiting.
 - Admin approval is a manual read of the application and credential links; nothing is verified automatically.
 - Not checked by a human yet: visual match to Figma and the 390 px layout.

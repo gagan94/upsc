@@ -122,7 +122,7 @@ const REVIEW_GOAL = "Essay structure feedback"; // seeded completed session with
 const DEMO_HINT = "Set DEMO_MODE=true on the API (Render) and re-seed right before the run; see docs/demo/phase-6.md.";
 
 /** Values carried between scenarios in one run. */
-const shared = { bookedDate: null, bookedTime: null, feedbackPath: null, soonEnded: false, applicantAlreadyMentor: false, approved: false };
+const shared = { bookedStartAt: null, bookedDate: null, bookedTime: null, feedbackPath: null, soonEnded: false, applicantAlreadyMentor: false, approved: false };
 
 const reNotFound = [{ status: 404 }];
 
@@ -190,7 +190,9 @@ scenario("a", "Student: find a mentor, book, join the room, read feedback, revie
     await see(page.getByText("Review and confirm"), "booking summary");
     const booked = respondsTo(page, "POST", /\/bookings$/);
     await page.getByRole("button", { name: "Confirm booking", exact: true }).click();
-    assert((await booked).status() === 201, "POST /bookings did not return 201");
+    const bookedRes = await booked;
+    assert(bookedRes.status() === 201, "POST /bookings did not return 201");
+    shared.bookedStartAt = (await bookedRes.json()).booking.startAt;
     await page.waitForURL(/\/mentorship\?tab=sessions&booked=1/);
     await see(page.getByText("Session booked!"), "booked banner");
     return picked;
@@ -200,6 +202,14 @@ scenario("a", "Student: find a mentor, book, join the room, read feedback, revie
     await page.goto("/mentorship?tab=sessions");
     await see(cardWithGoal(page, goal), "booked session card");
     await see(cardWithGoal(page, goal).getByText(MENTOR1), "mentor name on the card");
+  });
+
+  s.step("the booked session appears in the planner as a Mentor session", async ({ page }) => {
+    assert(shared.bookedStartAt, "no booking start time captured");
+    const istDate = new Date(Date.parse(shared.bookedStartAt) + 330 * 60_000).toISOString().slice(0, 10);
+    await page.goto(`/planner?view=week&date=${istDate}`);
+    await see(page.getByText(`Mentor session with ${MENTOR1}`).first(), "booked session task in the planner week");
+    return { istDate };
   });
 
   s.step("open the starting-soon room: placeholder call and meeting-link button", async ({ page }) => {
@@ -430,7 +440,8 @@ scenario("e", "Admin: approve the mentor application", (s) => {
     const done = respondsTo(page, "POST", /\/admin\/mentors\/applications\/[^/]+\/approve$/);
     await approve.click();
     assert((await done).ok(), "approve request failed");
-    await see(page.getByRole("button", { name: new RegExp(`${APPLICANT}.*approved`) }), "row badge turns to approved");
+    await see(page.getByRole("status").filter({ hasText: `${APPLICANT} approved.` }), "approval announced");
+    assert((await page.getByRole("button", { name: new RegExp(APPLICANT) }).count()) === 0, "approved row should leave the submitted list");
     shared.approved = true;
   });
 });
