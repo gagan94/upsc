@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/Select";
 
 type Status = AdminApplicationView["status"];
 
-// No "all" option on purpose: an unfiltered API call also returns drafts, which admins must not see.
+// No "all" option on purpose: the filter always names a concrete status.
 const FILTERS = [
   { value: "submitted", label: "Submitted" },
   { value: "approved", label: "Approved" },
@@ -48,6 +48,7 @@ export function MentorApplicationsTable({ initialApplications }: { initialApplic
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const busyRef = useRef(false);
   const reqRef = useRef(0);
@@ -59,6 +60,7 @@ export function MentorApplicationsTable({ initialApplications }: { initialApplic
   async function changeFilter(next: string) {
     setFilter(next);
     setOpen(null);
+    setNotice(null);
     setListError(null);
     const req = ++reqRef.current;
     setLoading(true);
@@ -81,6 +83,7 @@ export function MentorApplicationsTable({ initialApplications }: { initialApplic
     busyRef.current = true;
     setBusy(a.id);
     setErrors((p) => ({ ...p, [a.id]: "" }));
+    setNotice(null);
     try {
       await apiFetch(`/admin/mentors/applications/${encodeURIComponent(a.id)}/${action}`, {
         method: "POST",
@@ -88,6 +91,7 @@ export function MentorApplicationsTable({ initialApplications }: { initialApplic
       });
       const status: Status = action === "approve" ? "approved" : "rejected";
       setApps((prev) => prev.map((x) => (x.id === a.id ? { ...x, status } : x)));
+      setNotice(`${a.applicantName} ${status}.`);
       return true;
     } catch (e) {
       setErrors((p) => ({ ...p, [a.id]: message(e) }));
@@ -124,6 +128,9 @@ export function MentorApplicationsTable({ initialApplications }: { initialApplic
       <div className="max-w-xs">
         <Select label="Status" value={filter} options={FILTERS} onChange={(e) => void changeFilter(e.target.value)} />
       </div>
+      <p role="status" className={notice ? "mt-3 rounded-control border border-border bg-surface px-3 py-2 text-sm text-text" : "sr-only"}>
+        {notice}
+      </p>
       {listError && (
         <p role="alert" className="mt-3 rounded-control border border-danger-border bg-danger-bg px-3 py-2 text-sm text-danger">
           {listError}

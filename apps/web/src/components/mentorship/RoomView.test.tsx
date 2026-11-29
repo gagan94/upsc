@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "../planner/user-shim";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -54,8 +54,21 @@ describe("RoomView", () => {
     expect(screen.getByText(/Starts in 0[45]:\d\d/)).toBeInTheDocument();
   });
   it("hides End session when canEnd is false", () => {
-    render(<RoomView room={room({ canEnd: false })} role="student" />);
+    render(<RoomView room={room({ canEnd: false, now: "2026-12-08T12:55:00Z" })} role="student" />);
     expect(screen.queryByRole("button", { name: "End session" })).toBeNull();
+  });
+  it("shows End session once the ticking clock passes the start, even if the room was opened earlier", () => {
+    vi.useFakeTimers();
+    try {
+      render(<RoomView room={room({ canEnd: false, now: "2026-12-08T12:59:58Z" })} role="student" />);
+      expect(screen.queryByRole("button", { name: "End session" })).toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(screen.getByRole("button", { name: "End session" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("confirms then posts once and routes the student to the session page", async () => {
     apiFetch.mockResolvedValue({ booking: {} });

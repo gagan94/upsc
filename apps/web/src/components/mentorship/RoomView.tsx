@@ -27,6 +27,9 @@ export function RoomView({ room, role }: { room: RoomData; role: "student" | "me
     return () => clearInterval(id);
   }, []);
 
+  // The server's flag is a snapshot; also allow ending once the ticking clock passes the start.
+  const canEnd = room.canEnd || (booking.status === "confirmed" && nowMs >= Date.parse(booking.startAt));
+
   const end = async () => {
     if (endingRef.current) return;
     endingRef.current = true;
@@ -60,7 +63,7 @@ export function RoomView({ room, role }: { room: RoomData; role: "student" | "me
       </header>
       {error ? <Banner tone="error">{error}</Banner> : null}
       <PlaceholderCall video={room.video} />
-      {room.canEnd ? (
+      {canEnd ? (
         <div>
           <Button variant="danger" onClick={() => setConfirming(true)}>
             End session

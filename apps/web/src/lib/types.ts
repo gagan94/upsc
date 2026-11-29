@@ -81,7 +81,7 @@ export type TaskStatus = "todo" | "in_progress" | "completed" | "skipped";
 export type TaskSource = "manual" | "starter_plan" | "system" | "seed";
 
 export interface TaskLink {
-  type: "practice_set" | "lesson" | "note";
+  type: "practice_set" | "lesson" | "note" | "mentor_session";
   id?: string;
   href?: string;
 }

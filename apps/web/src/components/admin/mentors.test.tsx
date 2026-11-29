@@ -111,6 +111,7 @@ describe("MentorApplicationsTable", () => {
     expect(apiFetch.mock.calls[0][1].method).toBe("POST");
     resolve({ ok: true });
     await waitFor(() => expect(screen.queryByText("Applicant 1")).toBeNull());
+    expect(screen.getByRole("status")).toHaveTextContent("Applicant 1 approved.");
   });
 
   it("reject requires a reason of 1-500 chars and posts it", async () => {
@@ -129,6 +130,7 @@ describe("MentorApplicationsTable", () => {
     expect(apiFetch.mock.calls[0][0]).toBe("/admin/mentors/applications/app1/reject");
     expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({ reason: "Not enough experience" });
     await waitFor(() => expect(screen.queryByText("Applicant 1")).toBeNull());
+    expect(screen.getByRole("status")).toHaveTextContent("Applicant 1 rejected.");
   });
 
   it("shows 409 invalid_state errors and keeps the row", async () => {
