@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ErrorPanel } from "@/components/ErrorPanel";
+import { ApplyForm } from "@/components/mentorship/ApplyForm";
 import { BookedBanner } from "@/components/mentorship/BookedBanner";
 import { MentorDirectory } from "@/components/mentorship/MentorDirectory";
 import { MentorshipTabs } from "@/components/mentorship/MentorshipTabs";
@@ -7,11 +8,11 @@ import { SessionsList } from "@/components/mentorship/SessionsList";
 import { loadOrNull } from "@/components/settings/SettingsPage";
 import { isMentorshipTab, type MentorshipTabId } from "@/lib/mentorship-tabs";
 import { serverApi } from "@/lib/server-api";
-import type { BookingView, UserView } from "@/lib/types";
+import type { ApplicationView, BookingView, UserView } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-type Data = { isMentor: boolean; bookings: BookingView[] | null };
+type Data = { isMentor: boolean; bookings: BookingView[] | null; application: ApplicationView | null };
 
 export default async function MentorshipPage({ searchParams }: { searchParams: Promise<{ tab?: string; booked?: string }> }) {
   const sp = await searchParams;
@@ -20,9 +21,13 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
   const data = await loadOrNull<Data>(async () => {
     const { user } = await serverApi<{ user: UserView }>("/me");
     const isMentor = user.roles.includes("mentor");
-    if (tab !== "sessions" && tab !== "history") return { isMentor, bookings: null };
+    if (tab === "apply") {
+      const { application } = isMentor ? { application: null } : await serverApi<{ application: ApplicationView | null }>("/mentor/application");
+      return { isMentor, bookings: null, application };
+    }
+    if (tab !== "sessions" && tab !== "history") return { isMentor, bookings: null, application: null };
     const { bookings } = await serverApi<{ bookings: BookingView[] }>(`/bookings?status=${tab === "sessions" ? "upcoming" : "history"}`);
-    return { isMentor, bookings };
+    return { isMentor, bookings, application: null };
   });
 
   if (data === null) return <ErrorPanel embedded title="We couldn't load mentorship" />;
@@ -48,9 +53,9 @@ export default async function MentorshipPage({ searchParams }: { searchParams: P
           </>
         ) : tab === "mentors" ? (
           <MentorDirectory />
-        ) : (
-          <div data-testid="apply-tab-placeholder" />
-        )}
+        ) : tab === "apply" ? (
+          <ApplyForm application={data.application} isMentor={data.isMentor} />
+        ) : null}
       </MentorshipTabs>
     </div>
   );

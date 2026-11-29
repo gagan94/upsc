@@ -61,6 +61,17 @@ describe("MentorshipPage", () => {
     expect(serverApi).not.toHaveBeenCalledWith(expect.stringContaining("/bookings"));
   });
 
+  it("apply tab renders the application form (no placeholder)", async () => {
+    serverApi.mockImplementation(async (p: string) => {
+      if (p === "/me") return { user: { roles } };
+      if (p === "/mentor/application") return { application: null };
+      throw new Error(p);
+    });
+    render(await MentorshipPage({ searchParams: Promise.resolve({ tab: "apply" }) }));
+    expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
+    expect(screen.queryByTestId("apply-tab-placeholder")).toBeNull();
+  });
+
   it("shows a dismissible success banner after booking", async () => {
     render(await MentorshipPage({ searchParams: Promise.resolve({ tab: "sessions", booked: "1" }) }));
     expect(screen.getByRole("status")).toHaveTextContent("Session booked");

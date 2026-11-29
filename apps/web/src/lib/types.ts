@@ -583,3 +583,13 @@ export interface AvailabilityView {
   rules: { id: string; weekday: number; startMinute: number; endMinute: number }[];
   blocks: { id: string; date: string }[];
 }
+export interface MentorOwnProfile {
+  headline: string;
+  bio: string;
+  expertiseTags: string[];
+  languages: string[];
+  sessionMinutes: 30 | 45 | 60;
+  meetingLink: string | null;
+  timezone: string;
+  acceptsNew: boolean;
+}
