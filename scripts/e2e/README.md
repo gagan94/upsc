@@ -37,3 +37,22 @@ Titles and stems carry a timestamp. The script copes with `newstudent@example.co
 
 - Password login lands on `/home`, not `/onboarding`; the script follows the "Finish personalising my workspace" banner.
 - The builder offers 10/20/50 questions (not 5) and the shortest study session the dialog allows is 5 minutes; the script uses 10 questions and a 5-minute session that it ends after the first heartbeat (about 30 s).
+
+# Phase 6 end-to-end click-through (Mentorship)
+
+`phase6.mjs` uses the same setup, flags (`--base-url`, `--out`, `--dry-run`, `--only`, `--headed`, `--skip-warmup`), failure rule and exit codes as `phase1.mjs` (above). Run it by hand, never in CI:
+
+```sh
+cd <repo>
+set -a; . ./.env; set +a          # provides DEMO_PASSWORD (never printed)
+PLAYWRIGHT_DIR=/tmp/pw node scripts/e2e/phase6.mjs --base-url https://<web-url> --out ./e2e-out
+```
+
+Scenarios (`--only a,b,...`): **a** student books mentor1, opens the room, reads feedback, adds a suggested task, reviews the mentor3 session; **b** student2 no longer sees the booked slot and gets an error page on the first student's feedback URL; **c** mentor1 sees the booking, ends the starting-soon session, publishes feedback with two tasks; **d** applicant sees "Application received"; **e** admin approves at `/admin/mentors`; **f** applicant sees the Mentor workspace link.
+
+Requirements and behaviour:
+
+- Needs the Phase 6 seed (accounts `student`, `student2`, `mentor1`, `applicant`, `admin` @example.com, all with `DEMO_PASSWORD`) and **`DEMO_MODE=true` on the API**: without it, ending the starting-soon session fails with a message pointing at `DEMO_MODE`.
+- The seeded "starting soon" booking is created at seed time + 5 minutes, so run the script soon after seeding. After that booking is completed, the script skips the steps that need it (and says so in `summary.json`) instead of failing; the same applies to the already-approved applicant and the already-reviewed mentor3 session.
+- The first available slot is booked (no fixed time); the goal, review and feedback text carry a timestamp so re-runs do not collide. Each run leaves one extra booking for mentor1 (and its slot is taken until it is past), and re-seeding resets the applicant to a student with a pending application.
+- 404 is expected (and checked) only for student2 opening the first student's feedback page.

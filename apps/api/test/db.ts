@@ -21,6 +21,7 @@ export async function createTestDb(): Promise<{ db: Db; close(): Promise<void> }
     await db.execute(sql`DROP SCHEMA IF EXISTS catalog CASCADE`);
     await db.execute(sql`DROP SCHEMA IF EXISTS planner CASCADE`);
     await db.execute(sql`DROP SCHEMA IF EXISTS practice CASCADE`);
+    await db.execute(sql`DROP SCHEMA IF EXISTS mentorship CASCADE`);
     await db.execute(sql`DROP SCHEMA IF EXISTS drizzle CASCADE`);
     await migrate(db, { migrationsFolder });
     return { db: db as unknown as Db, close: () => pool.end() };

@@ -52,6 +52,8 @@ run_case "answer key leaks in test mode"  leak        fail
 run_case "session returns 4 questions"    got4        fail
 run_case "results do not add up to 5"     total4      fail
 run_case "admin/questions returns 200"    adminq200   fail
+run_case "mentors open without a token"   mentors200  fail
+run_case "mentors route missing (404)"    mentors404  fail
 
 # Missing env must be reported by name.
 out=$(env -u DEMO_PASSWORD SUPABASE_URL=http://x SUPABASE_ANON_KEY=k bash "$SMOKE" http://x 2>&1); rc=$?

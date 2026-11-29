@@ -24,7 +24,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { label: "Resources & Acts" },
   { label: "Users", href: "/admin/users" },
   { label: "Plans & entitlements", href: "/admin/plans" },
-  { label: "Mentors" },
+  { label: "Mentors", href: "/admin/mentors" },
   { label: "Payments" },
   { label: "Community" },
   { label: "Support" },

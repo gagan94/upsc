@@ -112,4 +112,9 @@ aq_code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H "Authorization
 [ "$aq_code" = "403" ] || fail "admin/questions returned HTTP ${aq_code:-none} for a student, expected 403"
 ok "admin/questions is 403 for a student"
 
+# 8. Mentorship: the mentor directory exists and is guarded (401 without a token).
+mentors_code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB_URL/api/v1/mentors" || true)
+[ "$mentors_code" = "401" ] || fail "GET /mentors without a token returned HTTP ${mentors_code:-none}, expected 401"
+ok "mentors is 401 without a token"
+
 echo "SMOKE OK"

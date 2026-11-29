@@ -23,4 +23,11 @@ describe('loadConfig', () => {
   it('detects production', () => {
     expect(loadConfig({ ...base, NODE_ENV: 'production' }).production).toBe(true);
   });
+
+  it('demoMode is false by default and true only for the exact string "true"', () => {
+    expect(loadConfig(base).demoMode).toBe(false);
+    expect(loadConfig({ ...base, DEMO_MODE: 'TRUE' }).demoMode).toBe(false);
+    expect(loadConfig({ ...base, DEMO_MODE: '1' }).demoMode).toBe(false);
+    expect(loadConfig({ ...base, DEMO_MODE: 'true' }).demoMode).toBe(true);
+  });
 });

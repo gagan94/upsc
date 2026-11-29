@@ -92,7 +92,7 @@ describe("admin layout", () => {
     expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(0);
   });
 
-  it("renders chrome and nav with four live links for admins", async () => {
+  it("renders chrome and nav with five live links for admins", async () => {
     serverApi.mockResolvedValue({ user: admin });
     render(await AdminLayout({ children: <p>child</p> }));
     expect(screen.getByText("AI UPSC · Admin")).toBeInTheDocument();
@@ -101,11 +101,11 @@ describe("admin layout", () => {
     expect(screen.getByText("child")).toBeInTheDocument();
     const nav = within(screen.getByRole("navigation", { name: "Admin" }));
     const links = nav.getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Questions", "Question reports", "Users", "Plans & entitlements"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Questions", "Question reports", "Users", "Plans & entitlements", "Mentors"]);
     expect(links[2]).toHaveAttribute("aria-current", "page");
-    expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(12);
+    expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(11);
     expect(ADMIN_SECTIONS).toHaveLength(16);
-    expect(screen.getAllByText("Coming in a later phase")).toHaveLength(12);
+    expect(screen.getAllByText("Coming in a later phase")).toHaveLength(11);
   });
 });
 

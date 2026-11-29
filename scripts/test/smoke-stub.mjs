@@ -1,6 +1,6 @@
 // Throw-away stub that plays both the Supabase token endpoint and the API.
 // Usage: node smoke-stub.mjs <port> [scenario]
-// scenarios: ok | subjects7 | admin200 | never-ready | db-down | today500 | leak | got4 | total4 | adminq200
+// scenarios: ok | subjects7 | admin200 | never-ready | db-down | today500 | leak | got4 | total4 | adminq200 | mentors200 | mentors404
 import http from 'node:http';
 
 const port = Number(process.argv[2]);
@@ -27,6 +27,10 @@ http
     if (url === '/api/v1/health') {
       if (scenario === 'never-ready') return send(res, 503, { status: 'starting' });
       return send(res, 200, { status: 'ok', db: scenario === 'db-down' ? 'down' : 'up' });
+    }
+    if (url.startsWith('/api/v1/mentors') && !req.headers.authorization) {
+      if (scenario === 'mentors200') return send(res, 200, { mentors: [] });
+      if (scenario === 'mentors404') return send(res, 404, {});
     }
     const authed = req.headers.authorization === `Bearer ${TOKEN}`;
     if (!authed) return send(res, 401, {});

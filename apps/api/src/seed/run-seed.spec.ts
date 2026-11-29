@@ -52,6 +52,9 @@ const TABLES = [
   'planner.exam_dates',
   'identity.preparation_profiles',
   'identity.study_preferences',
+  'mentorship.mentor_profiles',
+  'mentorship.bookings',
+  'mentorship.mentor_reviews',
 ];
 
 describe('runSeed', () => {
@@ -80,7 +83,7 @@ describe('runSeed', () => {
   });
 
   const expected = {
-    users: 3,
+    users: 8,
     plans: 1,
     subjects: 8,
     modules: 12,
@@ -91,6 +94,9 @@ describe('runSeed', () => {
     sessions: 5,
     practiceSessions: 3,
     examDates: 2,
+    mentors: 3,
+    bookings: 5,
+    reviews: 3,
   };
 
   it('seeds the demo dataset and is idempotent', async () => {
@@ -98,7 +104,7 @@ describe('runSeed', () => {
     const before = await counts();
     expect(await runSeed(db, opts)).toEqual(expected);
     expect(await counts()).toEqual(before);
-    expect(before['identity.profiles']).toBe(3);
+    expect(before['identity.profiles']).toBe(8);
     expect(before['catalog.syllabus_nodes']).toBe(14);
   });
 

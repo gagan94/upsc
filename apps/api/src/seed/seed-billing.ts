@@ -27,6 +27,8 @@ const FEATURES: Record<FeatureKey, Spec> = {
   'practice.session': { name: 'Practice sessions' },
   'practice.pyq': { name: 'Previous-year question practice' },
   'practice.mistake_notebook': { name: 'Mistake notebook' },
+  'mentorship.book': { name: 'Book mentor sessions' },
+  'mentor.apply': { name: 'Apply to become a mentor' },
 };
 
 export const FREE_PLAN_KEY = 'free';
