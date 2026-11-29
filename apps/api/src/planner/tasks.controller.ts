@@ -18,7 +18,7 @@ const instant = z
 const uuid = z.string().uuid();
 
 const linked = z.object({
-  type: z.enum(['practice_set', 'lesson', 'note']),
+  type: z.enum(['practice_set', 'lesson', 'note', 'mentor_session']),
   id: z.string().max(100).optional(),
   href: z.string().max(500).optional(),
 });

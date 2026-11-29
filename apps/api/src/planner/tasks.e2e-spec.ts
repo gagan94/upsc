@@ -56,6 +56,11 @@ describe('planner tasks', () => {
     expect(ids(await call('get', '/planner/unscheduled', 'u-backlog'))).toEqual([t.id]);
   });
 
+  it('accepts a mentor_session link so undo-delete can re-post it', async () => {
+    const t = await mk('u-link', { title: 'Mentor session', linked: { type: 'mentor_session', id: 'x', href: '/mentorship/sessions/x' } });
+    expect(t.id).toBeTruthy();
+  });
+
   it('IST day boundaries: 23:30 IST on the 14th vs 00:10 IST on the 15th', async () => {
     const late = await mk('u-ist', { title: 'late', scheduledStart: '2026-10-14T18:00:00Z' }); // 23:30 IST 14th
     const early = await mk('u-ist', { title: 'early', scheduledStart: '2026-10-14T18:40:00Z' }); // 00:10 IST 15th

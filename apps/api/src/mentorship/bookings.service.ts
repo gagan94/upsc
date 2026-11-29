@@ -217,6 +217,8 @@ export class BookingsService {
     const id = newId();
     try {
       await this.db.transaction(async (tx) => {
+        // Serialise bookings per mentor so overlapping, different-start slots cannot both pass the check.
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${mentorId}))`);
         if (await this.overlaps(tx, mentorId, start, end)) throw slotTaken();
         await tx.insert(bookings).values({ id, studentId, mentorId, startAt: start, endAt: end, goal });
       });

@@ -90,6 +90,14 @@ describe('mentor applications', () => {
     expect((await call('post', `/admin/mentors/applications/${app1.id}/reject`, 'm-list', { reason: 'x' })).status).toBe(403);
   });
 
+  it('unfiltered admin list never returns drafts', async () => {
+    await makeAdmin('adm-d');
+    expect((await call('put', '/mentor/application', 'm-draftonly', COMPLETE)).status).toBe(200);
+    const list = await call('get', '/admin/mentors/applications', 'adm-d');
+    expect(list.status).toBe(200);
+    expect(list.body.applications.some((a: { status: string }) => a.status === 'draft')).toBe(false);
+  });
+
   it('approve grants mentor immediately, creates a profile, and is idempotent', async () => {
     await makeAdmin('adm-2');
     const a = await submitted('m-appr');

@@ -117,12 +117,12 @@ export class ApplicationsService {
     return view(updated);
   }
 
-  async listForAdmin(status?: ApplicationView['status']): Promise<AdminApplicationView[]> {
+  async listForAdmin(status: ApplicationView['status'] = 'submitted'): Promise<AdminApplicationView[]> {
     const rows = await this.db
       .select({ a: mentorApplications, name: users.name, email: users.email })
       .from(mentorApplications)
       .innerJoin(users, eq(users.id, mentorApplications.userId))
-      .where(status ? eq(mentorApplications.status, status) : undefined)
+      .where(eq(mentorApplications.status, status))
       .orderBy(desc(mentorApplications.submittedAt), desc(mentorApplications.id));
     return rows.map((r) => ({ ...view(r.a), userId: r.a.userId, applicantName: r.name, applicantEmail: r.email }));
   }
