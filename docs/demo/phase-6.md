@@ -1,6 +1,6 @@
 # Phase 6 demo runbook: Mentorship (free)
 
-> **STATUS: IMPLEMENTED, NOT YET LIVE.** Built on branch `phase-6-mentorship`. Pending: apply the migration and seed to the real database, set `DEMO_MODE=true` on Render, run `./scripts/deploy.sh` (must end `SMOKE OK`), and run `scripts/e2e/phase6.mjs` against the live site. Nothing here has been verified live yet.
+> **STATUS: LIVE.** Merged in PR #7. The owner confirmed on 2026-12-07 that Phase 6 is verified and working.
 
 Stack setup (Supabase, Neon, Render, Vercel) is unchanged: see `docs/demo/phase-0.md`. Phase 6 adds one database migration (the `mentorship` schema) and seed data; `./scripts/deploy.sh` runs **tests, migrate, seed, Render, Vercel, smoke** in that order. Smoke now also checks that `GET /api/v1/mentors` without a token returns 401.
 
