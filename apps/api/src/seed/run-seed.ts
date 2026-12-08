@@ -1,12 +1,14 @@
 import { count, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/db.module';
 import { bookings, mentorProfiles, mentorReviews } from '../db/schema/mentorship';
+import { userNotes } from '../db/schema/notes';
 import { activities, examDates, lessons, modules, plans, questions, sessions, studySessions, subjects, tasks, users } from '../db/schema';
 import type { AuthAdmin } from './auth-admin';
 import { seedBilling, FREE_PLAN_KEY } from './seed-billing';
 import { catalogIds, seedCatalog } from './seed-catalog';
 import { DEMO_USERS, seedIdentity } from './seed-identity';
 import { mentorshipIds, seedMentorship } from './seed-mentorship';
+import { seedNotes, noteIds, studentNotebookCount } from './seed-notes';
 import { plannerIds, seedPlanner } from './seed-planner';
 import { loadQuestions, questionId, seedQuestions } from './seed-questions';
 
@@ -33,10 +35,12 @@ export interface SeedReport {
   mentors: number;
   bookings: number;
   reviews: number;
+  notes: number;
+  notebooks: number;
 }
 
 /** Order matters (questions need the catalog nodes; the planner needs users and questions). Later phases add seeders here. */
-export const SEEDERS: Seeder[] = [seedIdentity, seedBilling, seedCatalog, seedQuestions, seedPlanner, seedMentorship];
+export const SEEDERS: Seeder[] = [seedIdentity, seedBilling, seedCatalog, seedQuestions, seedPlanner, seedMentorship, seedNotes];
 
 export async function runSeed(db: Db, opts: SeedContext): Promise<SeedReport> {
   for (const seeder of SEEDERS) await seeder(db, opts);
@@ -64,5 +68,7 @@ async function report(db: Db): Promise<SeedReport> {
     mentors: await n(db.select({ c: count() }).from(mentorProfiles).innerJoin(users, eq(users.id, mentorProfiles.userId)).where(inArray(users.email, m.mentorEmails))),
     bookings: await n(db.select({ c: count() }).from(bookings).where(inArray(bookings.id, m.bookings))),
     reviews: await n(db.select({ c: count() }).from(mentorReviews).where(inArray(mentorReviews.bookingId, m.bookings))),
+    notes: await n(db.select({ c: count() }).from(userNotes).where(inArray(userNotes.id, noteIds()))),
+    notebooks: await studentNotebookCount(db),
   };
 }

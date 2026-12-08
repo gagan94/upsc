@@ -1,0 +1,103 @@
+[
+  {
+    "slug": "federalism-notes",
+    "title": "Federalism — my notes",
+    "notebook": "Indian Polity",
+    "tags": ["sample", "polity", "federalism"],
+    "updatedDaysAgo": 1,
+    "blocks": [
+      { "h": "Union and States: who decides what" },
+      { "p": "The Constitution divides legislative powers between Parliament and State legislatures. This is the core of Indian federalism." },
+      { "ul": [
+        "Article 245: territorial extent of laws made by Parliament and State legislatures",
+        "Article 246: Union List, State List and Concurrent List in the Seventh Schedule",
+        "Article 254: if a State law conflicts with a Union law on a Concurrent subject, the Union law prevails (with a presidential-assent exception)",
+        "Article 263: Inter-State Council to discuss subjects of common interest"
+      ] },
+      { "hl": "Revise: residuary powers sit with the Union (Article 248)." },
+      { "p": "To check later: how Finance Commission transfers support the State list responsibilities." }
+    ]
+  },
+  {
+    "slug": "fundamental-rights-checklist",
+    "title": "Fundamental Rights checklist",
+    "notebook": "Indian Polity",
+    "tags": ["sample", "polity", "rights"],
+    "updatedDaysAgo": 3,
+    "blocks": [
+      { "h": "Part III at a glance" },
+      { "ol": [
+        "Right to Equality: Articles 14 to 18",
+        "Right to Freedom: Articles 19 to 22",
+        "Right against Exploitation: Articles 23 and 24",
+        "Right to Freedom of Religion: Articles 25 to 28",
+        "Cultural and Educational Rights: Articles 29 and 30",
+        "Right to Constitutional Remedies: Article 32"
+      ] },
+      { "p": "Article 12 defines the State and Article 13 makes laws inconsistent with fundamental rights void to that extent." }
+    ]
+  },
+  {
+    "slug": "monsoon-basics",
+    "title": "Monsoon basics",
+    "notebook": "Geography",
+    "tags": ["sample", "geography", "monsoon"],
+    "updatedDaysAgo": 5,
+    "blocks": [
+      { "h": "Why India has a monsoon" },
+      { "p": "The monsoon is a seasonal reversal of winds caused by the differential heating of land and sea, with the Inter-Tropical Convergence Zone shifting north over the subcontinent in summer." },
+      { "ul": [
+        "The south-west monsoon brings most of the annual rainfall between June and September",
+        "Windward slopes of the Western Ghats receive orographic rainfall; the leeward side is a rain shadow",
+        "The north-east monsoon matters most for the Tamil Nadu coast in winter"
+      ] },
+      { "p": "El Niño years tend to weaken the monsoon; this is a pattern to revise, not a rule." }
+    ]
+  },
+  {
+    "slug": "environment-conventions",
+    "title": "Environment — conventions to revise",
+    "notebook": "Environment",
+    "tags": ["sample", "environment", "revision"],
+    "updatedDaysAgo": 8,
+    "blocks": [
+      { "h": "Conventions and what they cover" },
+      { "ul": [
+        "Ramsar Convention (1971): conservation and wise use of wetlands",
+        "CITES (1973): regulating international trade in endangered species",
+        "Montreal Protocol (1987): phasing out ozone-depleting substances",
+        "Convention on Biological Diversity (1992): conservation, sustainable use and benefit sharing",
+        "Kyoto Protocol (1997) and Paris Agreement (2015): climate change mitigation"
+      ] },
+      { "hl": "Make a one-page table: convention, year, subject, India's role." }
+    ]
+  },
+  {
+    "slug": "essay-structure-ideas",
+    "title": "Essay structure ideas",
+    "notebook": "Mains enrichment",
+    "tags": ["sample", "essay"],
+    "updatedDaysAgo": 11,
+    "blocks": [
+      { "h": "A structure I want to practise" },
+      { "p": "Open with a short story or a question, define the key term in one sentence, then move through social, economic and ethical dimensions before a forward-looking close." },
+      { "ul": [
+        "Introduction: hook and thesis",
+        "Body: two or three dimensions, each with one example",
+        "Counter-view: acknowledge it briefly",
+        "Conclusion: way forward"
+      ] }
+    ]
+  },
+  {
+    "slug": "old-scratch-note",
+    "title": "Old scratch note",
+    "notebook": "Unfiled",
+    "tags": ["sample"],
+    "updatedDaysAgo": 12,
+    "trashedDaysAgo": 3,
+    "blocks": [
+      { "p": "Quick thoughts I no longer need. This sample note is in the trash so you can try Restore." }
+    ]
+  }
+]

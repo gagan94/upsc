@@ -117,4 +117,11 @@ mentors_code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB_URL/ap
 [ "$mentors_code" = "401" ] || fail "GET /mentors without a token returned HTTP ${mentors_code:-none}, expected 401"
 ok "mentors is 401 without a token"
 
+# 9. Notes and search: the routes exist and are guarded (401 without a token).
+for path in notes "search?q=ab"; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB_URL/api/v1/$path" || true)
+  [ "$code" = "401" ] || fail "GET /$path without a token returned HTTP ${code:-none}, expected 401"
+  ok "$path is 401 without a token"
+done
+
 echo "SMOKE OK"

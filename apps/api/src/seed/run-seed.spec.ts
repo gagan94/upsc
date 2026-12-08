@@ -55,6 +55,8 @@ const TABLES = [
   'mentorship.mentor_profiles',
   'mentorship.bookings',
   'mentorship.mentor_reviews',
+  'notes.notebooks',
+  'notes.notes',
 ];
 
 describe('runSeed', () => {
@@ -97,6 +99,8 @@ describe('runSeed', () => {
     mentors: 3,
     bookings: 5,
     reviews: 3,
+    notes: 6,
+    notebooks: 8,
   };
 
   it('seeds the demo dataset and is idempotent', async () => {

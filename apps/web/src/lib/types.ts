@@ -598,3 +598,59 @@ export interface MentorOwnProfile {
   timezone: string;
   acceptsNew: boolean;
 }
+
+// --- Notes and search (Phase 2) ---
+export interface NoteMark {
+  type: "bold" | "italic" | "highlight";
+}
+export interface NoteNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: NoteNode[];
+  text?: string;
+  marks?: NoteMark[];
+}
+export interface NoteDoc {
+  type: "doc";
+  content: NoteNode[];
+}
+export interface Notebook {
+  id: string;
+  name: string;
+  kind: "subject" | "custom" | "system";
+  syllabusNodeId: string | null;
+  noteCount: number;
+}
+export interface NoteCard {
+  id: string;
+  title: string;
+  notebook: { id: string; name: string };
+  syllabusNodeId: string | null;
+  tags: string[];
+  /** Plain text; matched words are wrapped in `<<` and `>>` (never HTML). */
+  snippet: string;
+  pinned: boolean;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+export interface NoteDetail extends Omit<NoteCard, "snippet"> {
+  doc: NoteDoc;
+  version: number;
+  createdAt: string;
+}
+export interface SearchResult {
+  type: "note" | "lesson" | "question";
+  id: string;
+  title: string;
+  context: string;
+  snippet: string;
+  href: string;
+  locked?: boolean;
+  isSample?: boolean;
+}
+export interface SearchResponse {
+  results: SearchResult[];
+  counts: { notes: number; lessons: number; questions: number };
+  nextCursor: string | null;
+  suggestions: string[];
+}
