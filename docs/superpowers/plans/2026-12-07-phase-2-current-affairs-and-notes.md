@@ -2,7 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 >
-> **Status: DRAFT for owner review (2026-12-07). No product code until the owner approves this plan and answers or accepts the defaults in "Open questions" at the end.**
+> **Status: DEFERRED (2026-12-08).** The owner chose to build Notes & Search first; see `2026-12-08-phase-2-notes-and-search.md`. This plan stays as the plan for the Current Affairs part; its Notes tasks (8, 17, 18) and Search task (10) are superseded by the new plan, and Current Affairs will add source excerpts to Notes later.
+>
+> Original status: DRAFT for owner review (2026-12-07).
 
 **Goal:** A student opens Current Affairs, sees today's curated articles mapped to the real syllabus (source, GS paper, subject, Prelims/Mains angle), filters and searches them, previews or opens an article in a focused reader, bookmarks it and marks it read, selects a passage and saves it to Notes with the exact excerpt and source, then finds it again in a notebook and in global search. A mock news producer script pushes new articles through the real ingestion API, so the demo shows the separate news service (D6) working. Editors fix mappings and publish a weekly digest from a small admin screen. All of it runs on the existing demo stack with seeded sample articles.
 
