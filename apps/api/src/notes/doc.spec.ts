@@ -16,6 +16,17 @@ describe('noteDocSchema', () => {
     expect(noteDocSchema.safeParse(emptyDoc()).success).toBe(true);
   });
 
+  it('accepts what Tiptap writes for ordered lists and headings', () => {
+    const doc = {
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'H' }] },
+        { type: 'orderedList', attrs: { start: 1, type: null }, content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }] },
+      ],
+    };
+    expect(noteDocSchema.safeParse(doc).success).toBe(true);
+  });
+
   it('rejects unknown node types, unknown marks and extra keys', () => {
     expect(noteDocSchema.safeParse({ type: 'doc', content: [{ type: 'script', content: [] }] }).success).toBe(false);
     expect(noteDocSchema.safeParse({ type: 'doc', content: [p('x', [{ type: 'link' } as never])] }).success).toBe(false);

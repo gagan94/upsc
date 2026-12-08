@@ -20,7 +20,15 @@ const nodeSchema: z.ZodType<NoteNode, z.ZodTypeDef, unknown> = z.lazy(() =>
     z
       .object({
         type: z.enum(BLOCK_TYPES),
-        attrs: z.object({ level: z.number().int().min(1).max(3).optional(), start: z.number().int().optional() }).strict().optional(),
+        attrs: z
+          .object({
+            level: z.number().int().min(1).max(3).optional(),
+            start: z.number().int().optional(),
+            // Tiptap writes `type: null` on ordered lists.
+            type: z.string().max(10).nullable().optional(),
+          })
+          .strict()
+          .optional(),
         content: z.array(nodeSchema).optional(),
       })
       .strict(),
