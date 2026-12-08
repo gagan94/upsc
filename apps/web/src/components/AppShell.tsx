@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { UserView } from "@/lib/types";
+import { AskAiContext } from "./AskAiContext";
 import { AskAiPanel } from "./AskAiPanel";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
@@ -11,6 +12,11 @@ export function AppShell({ user, children }: { user: UserView; children: ReactNo
   const pathname = usePathname() ?? "";
   const [navOpen, setNavOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
+  const [askPrefill, setAskPrefill] = useState<string | undefined>();
+  const openAsk = useCallback((prefill?: string) => {
+    setAskPrefill(prefill);
+    setAskOpen(true);
+  }, []);
   const askButtonRef = useRef<HTMLButtonElement>(null);
   const wasAskOpen = useRef(false);
 
@@ -57,11 +63,13 @@ export function AppShell({ user, children }: { user: UserView; children: ReactNo
           user={user}
           navOpen={navOpen}
           onToggleNav={() => setNavOpen((o) => !o)}
-          onAskAi={() => setAskOpen(true)}
+          onAskAi={openAsk}
         />
-        <main className="flex-1 overflow-y-auto bg-bg p-4 md:p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto bg-bg p-4 md:p-6">
+          <AskAiContext.Provider value={openAsk}>{children}</AskAiContext.Provider>
+        </main>
       </div>
-      <AskAiPanel open={askOpen} onClose={closeAsk} />
+      <AskAiPanel open={askOpen} onClose={closeAsk} prefill={askPrefill} />
     </div>
   );
 }
