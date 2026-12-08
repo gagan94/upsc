@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { NewNoteDialog } from "@/components/notes/NewNoteDialog";
 import { NoteRow } from "@/components/notes/NoteRow";
-import { ErrorPanel } from "@/components/ErrorPanel";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -215,7 +214,7 @@ export function NotesOverview({
             </p>
           ) : null}
 
-          {error ? <ErrorPanel embedded title={error} /> : null}
+          {error ? <Banner tone="error">{error}</Banner> : null}
           {toast ? (
             <Banner tone="info">
               <span className="flex flex-wrap items-center gap-3" role="status">

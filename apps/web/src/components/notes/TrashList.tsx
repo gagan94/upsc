@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ErrorPanel } from "@/components/ErrorPanel";
+import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { apiFetch } from "@/lib/api";
@@ -48,7 +48,7 @@ export function TrashList({ notes: initial }: { notes: NoteCard[] }) {
         <h1 className="mt-1 text-2xl font-bold text-text">Trash</h1>
         <p className="mt-1 text-sm text-muted">Deleted notes are kept for 30 days, then removed for good.</p>
       </div>
-      {error ? <ErrorPanel embedded title={error} /> : null}
+      {error ? <Banner tone="error">{error}</Banner> : null}
       {notes.length === 0 ? (
         <p className="rounded-card border border-border bg-surface p-6 text-center text-sm text-muted">Trash is empty.</p>
       ) : (
