@@ -29,6 +29,7 @@ const FEATURES: Record<FeatureKey, Spec> = {
   'practice.mistake_notebook': { name: 'Mistake notebook' },
   'mentorship.book': { name: 'Book mentor sessions' },
   'mentor.apply': { name: 'Apply to become a mentor' },
+  'notes.basic': { name: 'Notes' },
 };
 
 export const FREE_PLAN_KEY = 'free';

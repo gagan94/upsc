@@ -4,3 +4,4 @@ export * from './catalog';
 export * from './planner';
 export * from './practice';
 export * from './mentorship';
+export * from './notes';
