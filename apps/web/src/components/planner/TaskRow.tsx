@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { formatMinutes } from "@/lib/format";
 import { formatDayShort, formatTimeLabel } from "@/lib/planner-time";
 import type { TaskView } from "@/lib/types";
@@ -52,6 +53,11 @@ export function TaskRow({
           {task.priority === "high" ? <span className="rounded-full bg-bg px-2 text-xs font-semibold text-danger">High priority</span> : null}
         </p>
         {meta.length ? <p className="mt-0.5 text-xs text-muted">{meta.join(" · ")}</p> : null}
+        {task.linked?.type === "article" && task.linked.id ? (
+          <Link href={`/current-affairs/${task.linked.id}`} className="mt-0.5 inline-block text-xs font-semibold text-primary underline">
+            Open article<span className="sr-only">: {task.title}</span>
+          </Link>
+        ) : null}
         {done && task.actualMin !== null ? <p className="mt-0.5 text-xs text-muted">Actual {formatMinutes(task.actualMin)}</p> : null}
       </div>
       <TaskActions task={task} tz={tz} defaultDate={defaultDate ?? ""} handlers={handlers} />

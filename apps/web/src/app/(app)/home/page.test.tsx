@@ -23,17 +23,20 @@ const home = (o: Record<string, unknown> = {}) => ({
   ...o,
 });
 
+const affairsHome = { articles: [], pickedForFocus: false, date: null, fellBack: false };
+
 beforeEach(() => {
   serverApi.mockReset();
   redirect.mockClear();
   serverApi.mockImplementation(async (path: string) => {
     if (path === "/me/profile") return { timezone: "Asia/Kolkata" };
+    if (path === "/affairs/home") return affairsHome;
     return home();
   });
 });
 
 const mockHome = (h: unknown) =>
-  serverApi.mockImplementation(async (path: string) => (path === "/me/profile" ? { timezone: "Asia/Kolkata" } : h));
+  serverApi.mockImplementation(async (path: string) => (path === "/me/profile" ? { timezone: "Asia/Kolkata" } : path === "/affairs/home" ? affairsHome : h));
 
 describe("HomePage", () => {
   it("renders live cards, plan chip and Phase 0 sample cards labelled", async () => {
@@ -47,6 +50,19 @@ describe("HomePage", () => {
     expect(screen.getByRole("heading", { name: "Continue learning" })).toBeInTheDocument();
     expect(screen.getByText(/Sample data/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Finish personalising my workspace" })).not.toBeInTheDocument();
+  });
+
+  it("renders the live current-affairs card, and a quiet error when it fails", async () => {
+    render(await HomePage());
+    expect(serverApi).toHaveBeenCalledWith("/affairs/home");
+    expect(screen.getByText("No articles yet today")).toBeInTheDocument();
+    serverApi.mockImplementation(async (path: string) => {
+      if (path === "/me/profile") return { timezone: "Asia/Kolkata" };
+      if (path === "/affairs/home") throw new ApiError(402, "entitlement_required", "x");
+      return home();
+    });
+    render(await HomePage());
+    expect(screen.getByText(/couldn't load today's articles/)).toBeInTheDocument();
   });
 
   it("shows the onboarding banner for skipped and no plan chip", async () => {

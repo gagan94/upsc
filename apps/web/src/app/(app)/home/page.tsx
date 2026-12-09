@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { ErrorPanel } from "@/components/ErrorPanel";
 import { ContinueLearningCard } from "@/components/home/ContinueLearningCard";
 import { CountdownCard } from "@/components/home/CountdownCard";
-import { CurrentAffairsCard } from "@/components/home/CurrentAffairsCard";
+import { CurrentAffairsCard, type AffairsHome } from "@/components/home/CurrentAffairsCard";
 import { MentorshipCard } from "@/components/home/MentorshipCard";
 import { OnboardingBanner } from "@/components/home/OnboardingBanner";
 import { PracticeCard } from "@/components/home/PracticeCard";
@@ -26,6 +26,7 @@ export default async function HomePage() {
     else if (!(e instanceof ApiError)) throw e;
   }
   if (unauthenticated) redirect("/login");
+  const affairs = data ? await serverApi<AffairsHome>("/affairs/home").catch(() => null) : null;
   if (data === null) return <ErrorPanel embedded title="We couldn't load your home" />;
 
   const { home, tz } = data;
@@ -51,7 +52,7 @@ export default async function HomePage() {
       </p>
       <div className="grid grid-cols-1 gap-gap md:grid-cols-2">
         <ContinueLearningCard />
-        <CurrentAffairsCard />
+        <CurrentAffairsCard data={affairs} />
         <RevisionCard />
         <MentorshipCard />
       </div>

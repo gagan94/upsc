@@ -5,12 +5,6 @@ export const sampleContinue = [
   { title: "Indian Economy", paper: "GS III", percent: 61 },
 ];
 
-export const sampleHeadlines = [
-  { title: "Finance Commission and urban governance", paper: "GS II" },
-  { title: "Biodiversity targets and conservation", paper: "GS III" },
-  { title: "Proportionality and Fundamental Rights", paper: "GS I" },
-];
-
 export const sampleRevision = {
   flashcards: "12 flashcards due today · 15 min",
   feedback: "Mentor feedback on your last Mains answer is ready to review.",

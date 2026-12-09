@@ -20,6 +20,11 @@ describe("TaskRow", () => {
     expect(document.querySelector("b")).toBeNull();
   });
 
+  it("links an article task to the reader", () => {
+    render(<TaskRow task={task({ linked: { type: "article", id: "a1", href: "/current-affairs/a1" } })} tz="Asia/Kolkata" {...handlers()} />);
+    expect(screen.getByRole("link", { name: /Open article/ })).toHaveAttribute("href", "/current-affairs/a1");
+  });
+
   it("styles completed and skipped tasks", () => {
     const { rerender } = render(<TaskRow task={task({ status: "completed" })} tz="Asia/Kolkata" {...handlers()} />);
     expect(screen.getByText("Read Laxmikanth ch 3")).toHaveClass("line-through");
