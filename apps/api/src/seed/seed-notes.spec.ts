@@ -31,12 +31,12 @@ describe('seedNotes', () => {
     return request(app.getHttpServer()).get(`/api/v1${path}`).set('Authorization', `Bearer ${token}`);
   };
 
-  it('seeds 6 notes and 8 notebooks idempotently, every doc valid and tagged sample', async () => {
+  it('seeds 6 sample notes (plus the current-affairs excerpt) and 8 notebooks idempotently, every doc valid and tagged sample', async () => {
     const first = await runSeed(db, opts);
     expect(first).toMatchObject({ notes: 6, notebooks: 8 });
     expect(await runSeed(db, opts)).toEqual(first);
     const rows = await db.select().from(userNotes);
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(7);
     for (const r of rows) {
       expect(noteDocSchema.safeParse(r.bodyDoc).success).toBe(true);
       expect(r.tags).toContain('sample');
@@ -47,7 +47,7 @@ describe('seedNotes', () => {
   it('puts one note in the trash, deleted 3 days before now', async () => {
     const [row] = await db.select().from(userNotes).where(eq(userNotes.id, noteSeedId('old-scratch-note')));
     expect(row.deletedAt?.getTime()).toBe(NOW.getTime() - 3 * 86_400_000);
-    expect(rows(await (await api('/notes', 'student@example.com')).body.notes)).toBe(5);
+    expect(rows(await (await api('/notes', 'student@example.com')).body.notes)).toBe(6);
     // (the trash list itself is not called here: the pinned clock is old, so the 30-day purge would remove it)
     expect((await db.select().from(userNotes)).filter((r) => r.deletedAt).length).toBe(1);
   });

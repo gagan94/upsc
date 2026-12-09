@@ -118,10 +118,14 @@ mentors_code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB_URL/ap
 ok "mentors is 401 without a token"
 
 # 9. Notes and search: the routes exist and are guarded (401 without a token).
-for path in notes "search?q=ab"; do
+for path in notes "search?q=ab" "affairs/articles" "affairs/home"; do
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB_URL/api/v1/$path" || true)
   [ "$code" = "401" ] || fail "GET /$path without a token returned HTTP ${code:-none}, expected 401"
   ok "$path is 401 without a token"
 done
+
+# 10. News ingestion is signed: no signature means 401 (or 503 when INGEST_SECRET is unset), never 200.
+ing_code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB_URL/api/v1/ingest/v1/health" || true)
+case "$ing_code" in 401|503) ok "ingest health is $ing_code without a signature" ;; *) fail "GET /ingest/v1/health without a signature returned HTTP ${ing_code:-none}, expected 401 or 503" ;; esac
 
 echo "SMOKE OK"

@@ -57,6 +57,13 @@ const TABLES = [
   'mentorship.mentor_reviews',
   'notes.notebooks',
   'notes.notes',
+  'notes.note_sources',
+  'affairs.articles',
+  'affairs.article_syllabus_map',
+  'affairs.article_analysis',
+  'affairs.digests',
+  'affairs.digest_items',
+  'affairs.user_article_state',
 ];
 
 describe('runSeed', () => {
@@ -101,6 +108,8 @@ describe('runSeed', () => {
     reviews: 3,
     notes: 6,
     notebooks: 8,
+    articles: 21,
+    digests: 2,
   };
 
   it('seeds the demo dataset and is idempotent', async () => {
