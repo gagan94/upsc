@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { apiFetch } from "@/lib/api";
-import { formatArticleDate } from "@/lib/affairs-format";
+import { formatArticleDate, formatDayHeading, istDay } from "@/lib/affairs-format";
 import { feedApiPath, hasFilters, type AffairsQuery } from "@/lib/affairs-views";
 import type { ArticleCard as Card, FeedResponse } from "@/lib/types";
 import { ArticleCard } from "./ArticleCard";
@@ -18,7 +18,7 @@ const EMPTY: Record<string, { title: string; hint: string }> = {
 };
 
 /** Cards for one feed query: optimistic bookmark, quick-overview panel, "Load more". */
-export function FeedList({ initial, query }: { initial: FeedResponse; query: AffairsQuery }) {
+export function FeedList({ initial, query, groupByDay = false }: { initial: FeedResponse; query: AffairsQuery; groupByDay?: boolean }) {
   const [articles, setArticles] = useState(initial.articles);
   const [cursor, setCursor] = useState(initial.nextCursor);
   const [preview, setPreview] = useState<Card | null>(null);
@@ -69,8 +69,13 @@ export function FeedList({ initial, query }: { initial: FeedResponse; query: Aff
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="flex flex-col gap-3">
-            {articles.map((a) => (
-              <ArticleCard key={a.id} article={a} onToggleBookmark={toggle} onPreview={setPreview} previewing={preview?.id === a.id} />
+            {articles.map((a, i) => (
+              <div key={a.id} className="flex flex-col gap-2">
+                {groupByDay && (i === 0 || istDay(articles[i - 1].publishedAt) !== istDay(a.publishedAt)) ? (
+                  <h2 className="mt-2 text-sm font-bold uppercase tracking-wide text-muted">{formatDayHeading(istDay(a.publishedAt))}</h2>
+                ) : null}
+                <ArticleCard article={a} onToggleBookmark={toggle} onPreview={setPreview} previewing={preview?.id === a.id} />
+              </div>
             ))}
             {cursor ? (
               <Button variant="secondary" loading={loading} onClick={more} className="self-center">Load more</Button>
