@@ -23,3 +23,9 @@ services:
         sync: false
       - key: WEB_ORIGIN
         sync: false
+      # News ingestion (Current Affairs): HMAC shared secret; ingestion answers 503 until set.
+      - key: INGEST_SECRET
+        sync: false
+      # Set to "true" to mark every ingested article as a sample (demo stack, text is not publisher content).
+      - key: INGEST_MARK_SAMPLE
+        sync: false

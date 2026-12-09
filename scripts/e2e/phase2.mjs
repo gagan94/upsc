@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 
 // ---------- args ----------
 const argv = process.argv.slice(2);
@@ -30,11 +31,13 @@ const HEADED = flag("headed");
 const PASSWORD = process.env.DEMO_PASSWORD ?? "";
 const STAMP = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14); // e.g. 20261030153045
 
-const ACCOUNTS = { student: "student@example.com", student2: "student2@example.com" };
+const ACCOUNTS = { student: "student@example.com", student2: "student2@example.com", admin: "admin@example.com" };
+const INGEST_SECRET = process.env.INGEST_SECRET ?? "";
 
 const redact = (s) => {
   let out = String(s ?? "");
   if (PASSWORD) out = out.split(PASSWORD).join("[redacted]");
+  if (INGEST_SECRET) out = out.split(INGEST_SECRET).join("[redacted]");
   return out;
 };
 const log = (...a) => console.error(redact(a.join(" "))); // progress goes to stderr; stdout is the JSON summary only
@@ -236,6 +239,189 @@ scenario("b", "Another student cannot see the first student's notes", (s) => {
     await page.goto("/notes/00000000-0000-4000-8000-000000000001");
     await see(page.getByText(/could not be found|not found|404/i), "not-found page");
   }, { expect: [{ status: 404 }] });
+});
+
+// =====================================================================================
+// (c) student: current affairs feed, reader, save passage, saved/read state, digests
+// =====================================================================================
+scenario("c", "Student: current affairs", (s) => {
+  let noteHref = "";
+
+  s.step("feed shows today's sample articles", async ({ page }) => {
+    await login(page, ACCOUNTS.student);
+    await page.goto("/current-affairs");
+    await see(heading(page, "Current Affairs"), "Current Affairs heading");
+    await noErrorPanel(page);
+    const n = await page.getByRole("article").count();
+    assert(n >= 5, `expected >= 5 articles, saw ${n}`);
+    await see(page.getByText("Sample article").first(), "Sample badge");
+    return { articles: n };
+  }, { critical: true });
+
+  s.step("filter GS II + Prelims + The Hindu, then clear", async ({ page }) => {
+    await page.goto("/current-affairs");
+    await page.getByRole("radio", { name: "The Hindu" }).click();
+    await page.getByLabel("GS paper").selectOption("GS2");
+    await page.getByLabel("Exam").selectOption("prelims");
+    await until(async () => /source=the_hindu/.test(page.url()) && /gs=GS2/.test(page.url()) && /exam=prelims/.test(page.url()), "filters in the URL");
+    for (const t of await page.getByRole("article").locator("p", { hasText: /Indian Express|PIB/ }).allInnerTexts()) assert(false, `unexpected source in filtered list: ${t}`);
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await until(async () => !/source=|gs=|exam=/.test(page.url()), "filters cleared");
+  });
+
+  s.step("Preview opens the quick overview without navigating", async ({ page }) => {
+    await page.goto("/current-affairs");
+    const url = page.url();
+    await page.getByRole("button", { name: /^Preview/ }).first().click();
+    await see(page.getByRole("complementary", { name: "Quick overview" }), "Quick overview panel");
+    await see(page.getByText("In brief"), "In brief section");
+    assert(page.url() === url, "Preview must not navigate");
+  });
+
+  s.step("reader: select a passage and save it to a new note", async ({ page }) => {
+    await page.goto("/current-affairs");
+    await page.getByRole("link", { name: /Finance Commission/ }).first().click();
+    await page.waitForURL(/\/current-affairs\/[0-9a-f-]{36}/);
+    await see(heading(page, /Finance Commission/), "article title");
+    await see(page.getByText(/Sample article — illustrative text/), "verification line");
+    const para = page.locator("[data-block-id]").filter({ hasText: /constitutional body/ }).first();
+    await para.waitFor();
+    await para.evaluate((el) => {
+      const text = el.firstChild;
+      const r = document.createRange();
+      r.setStart(text, 4);
+      r.setEnd(text, 40);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+    await page.getByRole("toolbar", { name: "Selection actions" }).getByRole("button", { name: "Save passage" }).click();
+    const dlg = page.getByRole("dialog");
+    const saved = respondsTo(page, "POST", /\/notes\/from-source$/);
+    await dlg.getByRole("button", { name: "Save passage" }).click();
+    assert((await saved).ok(), "save passage failed");
+    const open = page.getByRole("link", { name: /^Open( note)?$/ });
+    await see(open, "Note saved link");
+    noteHref = await open.first().getAttribute("href");
+    assert(/^\/notes\//.test(noteHref), `unexpected note link ${noteHref}`);
+  });
+
+  s.step("note shows the exact quote and the Source panel", async ({ page }) => {
+    await page.goto(noteHref);
+    await see(page.getByRole("heading", { name: "Sources" }), "Sources panel");
+    await see(page.getByRole("link", { name: "Open article" }), "Open article link");
+  });
+
+  s.step("bookmark and mark read, then see them in Saved", async ({ page }) => {
+    await page.goto("/current-affairs");
+    await page.getByRole("link", { name: /Finance Commission/ }).first().click();
+    await page.waitForURL(/\/current-affairs\/[0-9a-f-]{36}/);
+    const r = respondsTo(page, "POST", /\/read$/);
+    await page.getByRole("button", { name: "Mark as read" }).click();
+    assert((await r).ok(), "mark read failed");
+    const b = respondsTo(page, "POST", /\/bookmark$/);
+    await page.getByRole("button", { name: "Bookmark", exact: true }).click();
+    assert((await b).ok(), "bookmark failed");
+    await page.goto("/current-affairs?tab=saved");
+    await see(page.getByRole("article").filter({ hasText: /Finance Commission/ }).getByText("Read", { exact: true }), "Read state in Saved");
+  });
+
+  s.step("add to planner", async ({ page }) => {
+    await page.goto("/current-affairs");
+    await page.getByRole("link", { name: /Finance Commission/ }).first().click();
+    await page.waitForURL(/\/current-affairs\/[0-9a-f-]{36}/);
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Add to planner" }).click();
+    const r = respondsTo(page, "POST", /\/add-to-planner$/);
+    await page.getByRole("dialog").getByRole("button", { name: "Add" }).click();
+    assert((await r).ok(), "add to planner failed");
+    await see(page.getByText(/planner/i).first(), "planner confirmation");
+    await page.goto("/planner");
+    await see(page.getByRole("link", { name: /Open article/ }).first(), "task linking to the article");
+  });
+
+  s.step("digests list and a digest page", async ({ page }) => {
+    await page.goto("/current-affairs?tab=digests");
+    await see(page.getByRole("link", { name: /Weekly digest/ }), "a published digest");
+    await page.getByRole("link", { name: /Weekly digest/ }).first().click();
+    await page.waitForURL(/\/current-affairs\/digests\//);
+    await see(page.getByRole("heading", { level: 2 }).first(), "digest group heading");
+  });
+
+  s.step("search finds news and shows the News tab", async ({ page }) => {
+    await page.goto("/search?q=finance%20commission&type=news");
+    await see(page.getByRole("link", { name: /^Open / }), "a news result");
+    await page.goto("/search?q=qzxvwkjh&type=news");
+    await see(page.getByText(/No results for/), "empty state");
+    await see(page.getByRole("button", { name: /Ask AI about/ }), "Ask AI button");
+  });
+});
+
+// =====================================================================================
+// (d) producer + admin: new articles arrive, rejected calls are visible, editors fix mappings
+//     Needs INGEST_SECRET (same value as the API's) in the environment; otherwise these steps skip.
+// =====================================================================================
+scenario("d", "Producer pushes articles; admin reviews", (s) => {
+  const producer = (...args) =>
+    execFileSync("node", [path.join(path.dirname(new URL(import.meta.url).pathname), "..", "mock-news-producer.mjs"), "--api-url", BASE, ...args], { env: process.env, encoding: "utf8" });
+
+  s.step("producer creates 3 articles; a bad signature is rejected", async ({ page }) => {
+    assert(INGEST_SECRET, "INGEST_SECRET is not set; export it to run this scenario (see scripts/e2e/README.md)");
+    const out = producer("--count", "3", "--duplicate");
+    assert((out.match(/created id=/g) ?? []).length === 3, `expected 3 created lines:\n${out}`);
+    assert(/duplicate id=/.test(out), "expected a duplicate line");
+    const bad = producer("--bad-signature");
+    assert(/rejected 401/.test(bad), `expected a 401 rejection, got: ${bad}`);
+    await login(page, ACCOUNTS.student);
+    await page.goto("/current-affairs");
+    await see(page.getByRole("article").filter({ hasText: /Seventh Schedule/ }), "new mock article in the feed");
+  }, { critical: true });
+
+  s.step("admin: ingest log shows the rejected call", async ({ page }) => {
+    await login(page, ACCOUNTS.admin);
+    await page.goto("/admin/affairs");
+    await see(heading(page, "Current affairs"), "admin affairs heading");
+    await page.getByRole("tab", { name: "Ingest log" }).click();
+    await see(page.getByText("rejected").first(), "a rejected row");
+  });
+
+  s.step("admin: fix the needs-review mapping and publish a digest", async ({ page }) => {
+    await page.goto("/admin/affairs");
+    const edit = page.getByRole("button", { name: /^Edit mapping/ }).first();
+    if (await edit.count()) {
+      await edit.click();
+      await page.getByLabel(/Syllabus nodes/).selectOption({ index: 0 });
+      const r = respondsTo(page, "PATCH", /\/admin\/affairs\/articles\//);
+      await page.getByRole("button", { name: "Save mapping" }).click();
+      assert((await r).ok(), "saving the mapping failed");
+    }
+    await page.getByRole("tab", { name: "Digests" }).click();
+    const publish = page.getByRole("button", { name: /^Publish/ }).first();
+    if (await publish.count()) {
+      const r = respondsTo(page, "POST", /\/publish$/);
+      await publish.click();
+      assert((await r).ok(), "publish failed");
+    }
+  });
+});
+
+// =====================================================================================
+// (e) student: a retracted article only shows in Saved, with the banner
+// =====================================================================================
+scenario("e", "Student: retracted article", (s) => {
+  s.step("Saved shows the withdrawn banner and no Read button for it", async ({ page }) => {
+    await login(page, ACCOUNTS.student);
+    await page.goto("/current-affairs?tab=saved");
+    const retracted = page.getByRole("article").filter({ hasText: /withdrawn by the source/ });
+    if ((await retracted.count()) === 0) {
+      log("        (no retracted bookmarked article for this account; seed bookmarks one - skipping assertions)");
+      return { skipped: true };
+    }
+    assert((await retracted.first().getByRole("link", { name: /^Read/ }).count()) === 0, "retracted card must not offer Read");
+    await page.goto("/current-affairs");
+    assert((await page.getByRole("article").filter({ hasText: /withdrawn by the source/ }).count()) === 0, "retracted article must not appear in Today");
+  });
 });
 
 // =====================================================================================

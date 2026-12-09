@@ -57,7 +57,7 @@ Requirements and behaviour:
 - The first available slot is booked (no fixed time); the goal, review and feedback text carry a timestamp so re-runs do not collide. Each run leaves one extra booking for mentor1 (and its slot is taken until it is past), and re-seeding resets the applicant to a student with a pending application.
 - 404 is expected (and checked) only for student2 opening the first student's feedback page.
 
-# Phase 2 end-to-end click-through (Notes & Search)
+# Phase 2 end-to-end click-through (Notes, Search and Current Affairs)
 
 `phase2.mjs` uses the same setup, flags (`--base-url`, `--out`, `--dry-run`, `--only`, `--headed`, `--skip-warmup`), failure rule and exit codes as `phase1.mjs`. Run it by hand, never in CI:
 
@@ -67,5 +67,8 @@ DEMO_PASSWORD=... PLAYWRIGHT_DIR=/tmp/pw node scripts/e2e/phase2.mjs --base-url 
 
 - Scenario `a` (student): sample notes visible, create + type + autosave, reload keeps the text, tags and notebook change, delete then restore from Trash, Ctrl+K search, search page tabs (no answers shown for questions), empty state with Ask AI, and a two-tab version conflict (the one expected 409).
 - Scenario `b` (student2): sees none of the first student's notes in search and gets a not-found page for a foreign note id.
+- Scenario `c` (student): today's sample articles, GS II + Prelims + The Hindu filters and Clear, Preview panel (no navigation), reader → select a passage → Save passage → note with the exact quote and Source panel, mark read + bookmark → Saved, add to planner → "Open article" task, digests, News search tab and its empty state.
+- Scenario `d` (producer + admin) needs `INGEST_SECRET` (same value as the API's) in the environment, plus `--base-url` serving `/api/v1/ingest/...` (the web proxy does). It runs `scripts/mock-news-producer.mjs` for 3 articles + a duplicate + a bad signature (expects 401), checks the new article in the feed, then as `admin@example.com` the rejected row in the Ingest log, fixes a needs-review mapping and publishes a digest. Skip it with `--only a,b,c,e` when you have no secret.
+- Scenario `e` (student): a retracted bookmarked article shows only in Saved, with the withdrawn banner and no Read button.
 - Re-running leaves one extra `E2E note <stamp>` per run in the student's notes; delete it from Trash if you want a clean list.
 - Not covered by the script: Undo after delete (the editor has none, see `docs/superpowers/phase-2-followups.md`).
