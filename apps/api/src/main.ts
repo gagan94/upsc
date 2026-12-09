@@ -7,7 +7,7 @@ import { loadConfig } from './common/config';
 
 async function bootstrap(): Promise<void> {
   const config = loadConfig(process.env);
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config));
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), { rawBody: true });
   configureApp(app);
   app.set('trust proxy', 1);
   app.enableShutdownHooks();

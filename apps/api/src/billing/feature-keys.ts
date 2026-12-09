@@ -20,6 +20,7 @@ export const FEATURE_KEYS = [
   'mentorship.book',
   'mentor.apply',
   'notes.basic',
+  'affairs.read',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];

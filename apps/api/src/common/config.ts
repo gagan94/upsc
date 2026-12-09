@@ -9,6 +9,8 @@ export interface AppConfig {
   production: boolean;
   /** DEMO_MODE=true: mentorship room opens and End session works at any time. */
   demoMode: boolean;
+  /** News-service ingestion (HMAC). */
+  ingest: { secret: string | undefined; maxBytes: number; markSample: boolean };
 }
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
@@ -29,5 +31,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
     demoPassword: env.DEMO_PASSWORD ?? '',
     production: env.NODE_ENV === 'production',
     demoMode: env.DEMO_MODE === 'true',
+    ingest: {
+      secret: env.INGEST_SECRET || undefined,
+      maxBytes: env.INGEST_MAX_BYTES ? Number(env.INGEST_MAX_BYTES) : 1048576,
+      markSample: env.INGEST_MARK_SAMPLE === 'true',
+    },
   };
 }

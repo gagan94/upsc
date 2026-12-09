@@ -21,7 +21,7 @@ export async function createTestApp(
     imports: [AppModule.forRoot(config, db), ...(overrides.controllers ? [ExtraModule] : [])],
   });
   const moduleRef = await builder.compile();
-  const app = moduleRef.createNestApplication();
+  const app = moduleRef.createNestApplication({ rawBody: true });
   app.useLogger(false);
   configureApp(app);
   await app.init();

@@ -31,3 +31,15 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...base, DEMO_MODE: 'true' }).demoMode).toBe(true);
   });
 });
+
+describe('loadConfig ingest', () => {
+  it('has safe defaults', () => {
+    const c = loadConfig({ DATABASE_URL: 'postgres://x', SUPABASE_URL: 'https://p.supabase.co' });
+    expect(c.ingest).toEqual({ secret: undefined, maxBytes: 1048576, markSample: false });
+  });
+  it('reads the secret and marks samples only for "true"', () => {
+    const base = { DATABASE_URL: 'postgres://x', SUPABASE_URL: 'https://p.supabase.co', INGEST_SECRET: 's' };
+    expect(loadConfig({ ...base, INGEST_MARK_SAMPLE: 'true' }).ingest).toMatchObject({ secret: 's', markSample: true });
+    expect(loadConfig({ ...base, INGEST_MARK_SAMPLE: '1' }).ingest.markSample).toBe(false);
+  });
+});

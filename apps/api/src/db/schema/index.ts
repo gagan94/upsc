@@ -5,3 +5,4 @@ export * from './planner';
 export * from './practice';
 export * from './mentorship';
 export * from './notes';
+export * from './affairs';
