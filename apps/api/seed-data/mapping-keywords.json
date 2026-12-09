@@ -1,0 +1,12 @@
+{
+  "prelims-polity": ["constitution", "article 3", "fundamental rights", "directive principles", "parliament", "lok sabha", "rajya sabha", "president", "governor", "supreme court", "high court", "election commission", "finance commission", "panchayat", "amendment", "federal", "bill", "ordinance"],
+  "prelims-history": ["ancient india", "medieval", "mughal", "maurya", "gupta", "colonial", "freedom struggle", "independence movement", "gandhi", "revolt of 1857", "archaeological", "inscription", "heritage", "temple architecture"],
+  "prelims-geography": ["monsoon", "river basin", "himalaya", "plateau", "cyclone", "earthquake", "soil", "climate", "ocean current", "latitude", "delta", "glacier", "mineral", "western ghats"],
+  "prelims-economy": ["gdp", "inflation", "repo rate", "monetary policy", "fiscal deficit", "budget", "gst", "reserve bank", "banking", "subsidy", "msp", "trade deficit", "taxation", "unemployment"],
+  "prelims-environment": ["biodiversity", "climate change", "wildlife", "national park", "emission", "carbon", "ramsar", "wetland", "conservation", "endangered", "pollution", "ecosystem", "forest cover", "renewable"],
+  "prelims-science-technology": ["satellite", "isro", "space mission", "vaccine", "genome", "semiconductor", "quantum", "nuclear", "artificial intelligence", "biotechnology", "nanotechnology", "cybersecurity", "robotics", "drone"],
+  "mains-gs-1": ["society", "women", "population", "urbanisation", "globalisation", "secularism", "regionalism", "caste", "art and culture", "world history", "natural resources distribution"],
+  "mains-gs-2": ["governance", "polity", "federalism", "constitution", "parliament", "judiciary", "bilateral relations", "international relations", "welfare scheme", "e-governance", "civil service", "inter-state", "foreign policy", "cooperative federalism"],
+  "mains-gs-3": ["economy", "agriculture", "infrastructure", "technology", "internal security", "disaster management", "environment", "inclusive growth", "food security", "investment", "cyber", "money laundering"],
+  "mains-gs-4": ["ethics", "integrity", "aptitude", "probity", "attitude", "emotional intelligence", "public service values", "conflict of interest", "corruption", "moral", "accountability", "case study"]
+}

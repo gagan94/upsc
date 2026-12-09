@@ -13,6 +13,7 @@ import { PracticeModule } from './practice/practice.module';
 import { MentorshipModule } from './mentorship/mentorship.module';
 import { NotesModule } from './notes/notes.module';
 import { SearchModule } from './search/search.module';
+import { AffairsModule } from './affairs/affairs.module';
 
 export { APP_CONFIG };
 
@@ -22,7 +23,7 @@ export class AppModule {
   static forRoot(config: AppConfig, db?: Db): DynamicModule {
     return {
       module: AppModule,
-      imports: [DbModule.forRoot(config, db), IdentityModule.forRoot(config), BillingModule, CatalogModule, AdminModule, MeModule, PlannerModule, OnboardingModule, PracticeModule, MentorshipModule, NotesModule, SearchModule],
+      imports: [DbModule.forRoot(config, db), IdentityModule.forRoot(config), BillingModule, CatalogModule, AdminModule, MeModule, PlannerModule, OnboardingModule, PracticeModule, MentorshipModule, NotesModule, SearchModule, AffairsModule],
       controllers: [HealthController],
       providers: [{ provide: APP_CONFIG, useValue: config }],
       exports: [APP_CONFIG],
