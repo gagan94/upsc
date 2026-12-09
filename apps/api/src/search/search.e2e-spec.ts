@@ -9,6 +9,8 @@ import { seedBilling } from '../seed/seed-billing';
 import { seedCatalog } from '../seed/seed-catalog';
 import type { SeedContext } from '../seed/run-seed';
 import { seedQuestions } from '../seed/seed-questions';
+import { addArticle } from '../affairs/affairs-test-helpers';
+import { articles } from '../db/schema';
 
 jest.setTimeout(60000);
 
@@ -59,7 +61,7 @@ describe('search api', () => {
     const noteId = await note('s-1', 'My quokka note', 'quokka facts for revision');
     const r = await call('get', '/search?q=quokka', 's-1');
     expect(r.status).toBe(200);
-    expect(r.body.counts).toEqual({ notes: 1, lessons: 1, questions: 1 });
+    expect(r.body.counts).toEqual({ news: 0, notes: 1, lessons: 1, questions: 1 });
     const by = Object.fromEntries((r.body.results as { type: string; context: string; snippet: string }[]).map((x) => [x.type, x]));
     expect(by.note).toMatchObject({ id: noteId, href: `/notes/${noteId}` });
     expect(by.note.context).toBe('Note · Unfiled');
@@ -145,5 +147,23 @@ describe('search api', () => {
     expect(r.body.suggestions.length).toBeGreaterThan(0);
     expect(r.body.suggestions.length).toBeLessThanOrEqual(3);
     expect((await call('get', '/search/recent', 's-7')).body.recent).toEqual([]);
+  });
+
+  it('finds news by title/body, filters by GS paper and date, and hides retracted articles', async () => {
+    const hit = await addArticle(db, { title: 'Quokka census begins', summary: 'wildlife', bodyText: 'The quokka count is a survey.', gsPapers: ['GS3'], publishedAt: new Date('2026-02-10T05:00:00Z') });
+    const other = await addArticle(db, { title: 'Quokka policy note', gsPapers: ['GS2'], bodyText: 'quokka', publishedAt: new Date('2026-02-20T05:00:00Z') });
+    const gone = await addArticle(db, { title: 'Quokka withdrawn', status: 'retracted', bodyText: 'quokka' });
+    const all = await call('get', '/search?q=quokka&type=news', 'n-1');
+    const ids = (all.body.results as { id: string }[]).map((r) => r.id);
+    expect(ids).toEqual(expect.arrayContaining([hit, other]));
+    expect(ids).not.toContain(gone);
+    expect(all.body.counts.news).toBe(2);
+    expect(all.body.results[0]).toMatchObject({ type: 'news', href: expect.stringMatching(/^\/current-affairs\//), isSample: true });
+    expect(all.body.results[0].context).toMatch(/^News · /);
+    const gs = await call('get', '/search?q=quokka&type=news&gs=GS3', 'n-1');
+    expect(gs.body.results.map((r: { id: string }) => r.id)).toEqual([hit]);
+    const range = await call('get', '/search?q=quokka&type=news&from=2026-02-15&to=2026-02-28', 'n-1');
+    expect(range.body.results.map((r: { id: string }) => r.id)).toEqual([other]);
+    expect(await db.select().from(articles)).not.toHaveLength(0);
   });
 });

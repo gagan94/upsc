@@ -1,13 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, isNull, sql, SQL } from 'drizzle-orm';
 import { DB, Db } from '../db/db.module';
-import { activities, lessons, modules, questions, subjects, syllabusNodes } from '../db/schema';
+import { activities, articles, lessons, modules, questions, subjects, syllabusNodes } from '../db/schema';
 import { notebooks, recentSearches, userNotes } from '../db/schema/notes';
 
-export type SearchType = 'notes' | 'lessons' | 'questions';
+export type SearchType = 'news' | 'notes' | 'lessons' | 'questions';
+export interface NewsFilters {
+  gs?: string[];
+  from?: string;
+  to?: string;
+}
+const SOURCE_LABEL: Record<string, string> = { the_hindu: 'The Hindu', indian_express: 'The Indian Express', pib: 'PIB', other: 'Other' };
 
 export interface SearchResult {
-  type: 'note' | 'lesson' | 'question';
+  type: 'news' | 'note' | 'lesson' | 'question';
   id: string;
   title: string;
   context: string;
@@ -20,7 +26,7 @@ export interface SearchResult {
 
 export interface SearchResponse {
   results: SearchResult[];
-  counts: { notes: number; lessons: number; questions: number };
+  counts: { news: number; notes: number; lessons: number; questions: number };
   nextOffset: number | null;
   suggestions: string[];
 }
@@ -35,6 +41,44 @@ export class SearchService {
 
   private tsq(q: string): SQL {
     return sql`websearch_to_tsquery('english', ${q})`;
+  }
+
+  private newsDoc = sql`to_tsvector('english', ${articles.title} || ' ' || ${articles.summary} || ' ' || coalesce(${articles.bodyText}, ''))`;
+  private newsWhere(q: string, f: NewsFilters = {}): SQL {
+    const conds: (SQL | undefined)[] = [
+      sql`${articles.status} in ('published', 'needs_review')`,
+      sql`${this.newsDoc} @@ ${this.tsq(q)}`,
+      f.gs?.length ? sql`${articles.gsPapers} && ${sql.raw(`ARRAY[${f.gs.map((g) => `'${g.replace(/'/g, "''")}'`).join(',')}]::text[]`)}` : undefined,
+      f.from ? sql`((${articles.publishedAt} at time zone 'Asia/Kolkata')::date) >= ${f.from}::date` : undefined,
+      f.to ? sql`((${articles.publishedAt} at time zone 'Asia/Kolkata')::date) <= ${f.to}::date` : undefined,
+    ];
+    return and(...conds) as SQL;
+  }
+
+  private async news(q: string, f: NewsFilters, limit: number, offset: number): Promise<SearchResult[]> {
+    const rows = await this.db
+      .select({
+        id: articles.id,
+        title: articles.title,
+        source: articles.source,
+        publishedAt: articles.publishedAt,
+        isSample: articles.isSample,
+        snippet: sql<string>`ts_headline('english', coalesce(${articles.bodyText}, ${articles.summary}), ${this.tsq(q)}, ${HEADLINE})`,
+      })
+      .from(articles)
+      .where(this.newsWhere(q, f))
+      .orderBy(desc(sql`ts_rank(${this.newsDoc}, ${this.tsq(q)})`), desc(articles.publishedAt), asc(articles.id))
+      .limit(limit)
+      .offset(offset);
+    return rows.map((r) => ({
+      type: 'news' as const,
+      id: r.id,
+      title: r.title,
+      context: `News · ${SOURCE_LABEL[r.source] ?? r.source} · ${r.publishedAt.toISOString().slice(8, 10)} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][r.publishedAt.getUTCMonth()]}`,
+      snippet: r.snippet,
+      href: `/current-affairs/${r.id}`,
+      isSample: r.isSample,
+    }));
   }
 
   private notesWhere(userId: string, q: string): SQL {
@@ -133,8 +177,9 @@ export class SearchService {
     });
   }
 
-  private async count(table: SearchType, userId: string, q: string): Promise<number> {
+  private async count(table: SearchType, userId: string, q: string, f: NewsFilters = {}): Promise<number> {
     const n = (rows: { c: number }[]) => Number(rows[0]?.c ?? 0);
+    if (table === 'news') return n(await this.db.select({ c: sql<number>`count(*)` }).from(articles).where(this.newsWhere(q, f)));
     if (table === 'notes') return n(await this.db.select({ c: sql<number>`count(*)` }).from(userNotes).where(this.notesWhere(userId, q)));
     if (table === 'lessons') {
       return n(
@@ -150,8 +195,9 @@ export class SearchService {
     return n(await this.db.select({ c: sql<number>`count(*)` }).from(questions).where(this.questionsWhere(q)));
   }
 
-  async search(userId: string, q: string, type: 'all' | SearchType, limit: number, offset: number): Promise<SearchResponse> {
+  async search(userId: string, q: string, type: 'all' | SearchType, limit: number, offset: number, f: NewsFilters = {}): Promise<SearchResponse> {
     const counts = {
+      news: await this.count('news', userId, q, f),
       notes: await this.count('notes', userId, q),
       lessons: await this.count('lessons', userId, q),
       questions: await this.count('questions', userId, q),
@@ -160,6 +206,7 @@ export class SearchService {
     let nextOffset: number | null = null;
     if (type === 'all') {
       results = [
+        ...(await this.news(q, f, ALL_TOP, 0)),
         ...(await this.notes(userId, q, ALL_TOP, 0)),
         ...(await this.lessons(q, ALL_TOP, 0)),
         ...(await this.questions(q, ALL_TOP, 0)),
@@ -167,10 +214,10 @@ export class SearchService {
     } else {
       const total = counts[type];
       results =
-        type === 'notes' ? await this.notes(userId, q, limit, offset) : type === 'lessons' ? await this.lessons(q, limit, offset) : await this.questions(q, limit, offset);
+        type === 'news' ? await this.news(q, f, limit, offset) : type === 'notes' ? await this.notes(userId, q, limit, offset) : type === 'lessons' ? await this.lessons(q, limit, offset) : await this.questions(q, limit, offset);
       nextOffset = offset + limit < total ? offset + limit : null;
     }
-    const total = counts.notes + counts.lessons + counts.questions;
+    const total = counts.news + counts.notes + counts.lessons + counts.questions;
     if (total > 0 && offset === 0) await this.remember(userId, q);
     return { results, counts, nextOffset, suggestions: total === 0 ? await this.suggestions(userId) : [] };
   }
