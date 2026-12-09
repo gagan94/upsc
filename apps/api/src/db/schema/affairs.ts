@@ -54,6 +54,8 @@ export const articles = affairs.table(
     retractedAt: timestamp('retracted_at', { withTimezone: true }),
     verificationStatus: text('verification_status', { enum: ARTICLE_VERIFICATION }).notNull().default('pending'),
     isSample: boolean('is_sample').notNull().default(false),
+    verifiedBy: uuid('verified_by').references(() => users.id),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
