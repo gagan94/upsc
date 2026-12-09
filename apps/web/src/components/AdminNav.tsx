@@ -19,6 +19,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { label: "Content" },
   { label: "Questions", href: "/admin/questions", roles: EDITOR_ROLES },
   { label: "Question reports", href: "/admin/question-reports", roles: EDITOR_ROLES },
+  { label: "Current affairs", href: "/admin/affairs", roles: EDITOR_ROLES },
   { label: "News & sources" },
   { label: "Verification" },
   { label: "Resources & Acts" },

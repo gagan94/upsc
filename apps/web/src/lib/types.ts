@@ -736,3 +736,40 @@ export interface NoteSource {
   status: "ok" | "changed" | "unavailable";
   capturedAt: string;
 }
+
+// --- Current Affairs admin ---
+export interface AdminArticleItem {
+  id: string;
+  title: string;
+  source: string;
+  publishedAt: string;
+  status: string;
+  isSample: boolean;
+  verificationStatus: string;
+  brief: string;
+  mapping: { articleId: string; nodeId: string; title: string; slug: string; confidence: number; origin: string }[];
+}
+export interface AdminArticleReport {
+  id: string;
+  kind: "mapping" | "error";
+  message: string;
+  createdAt: string;
+  articleId: string;
+  title: string;
+}
+export interface AdminDigestRow {
+  id: string;
+  title: string;
+  status: "draft" | "published";
+  periodStart: string;
+  periodEnd: string;
+  articleCount: number;
+}
+export interface IngestLogRow {
+  id: string;
+  receivedAt: string;
+  result: string;
+  error: string | null;
+  articleId: string | null;
+  idempotencyKey: string | null;
+}

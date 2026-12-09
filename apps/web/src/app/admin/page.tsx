@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 const cards = [
   { href: "/admin/questions", title: "Questions", body: "Author, import, publish and verify Prelims questions.", adminOnly: false },
   { href: "/admin/question-reports", title: "Question reports", body: "Open issue reports from learners.", adminOnly: false },
+  { href: "/admin/affairs", title: "Current affairs", body: "Review auto-mapped articles, reports and weekly digests.", adminOnly: false },
   { href: "/admin/users", title: "Users", body: "Browse accounts, roles and status.", adminOnly: true },
   { href: "/admin/plans", title: "Plans & entitlements", body: "See what each plan includes.", adminOnly: true },
 ];

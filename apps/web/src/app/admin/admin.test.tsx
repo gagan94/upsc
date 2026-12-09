@@ -88,11 +88,11 @@ describe("admin layout", () => {
     render(await AdminLayout({ children: <p>child</p> }));
     expect(redirect).not.toHaveBeenCalled();
     const nav = within(screen.getByRole("navigation", { name: "Admin" }));
-    expect(nav.getAllByRole("link").map((l) => l.textContent)).toEqual(["Questions", "Question reports"]);
+    expect(nav.getAllByRole("link").map((l) => l.textContent)).toEqual(["Questions", "Question reports", "Current affairs"]);
     expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(0);
   });
 
-  it("renders chrome and nav with five live links for admins", async () => {
+  it("renders chrome and nav with six live links for admins", async () => {
     serverApi.mockResolvedValue({ user: admin });
     render(await AdminLayout({ children: <p>child</p> }));
     expect(screen.getByText("AI UPSC · Admin")).toBeInTheDocument();
@@ -101,10 +101,10 @@ describe("admin layout", () => {
     expect(screen.getByText("child")).toBeInTheDocument();
     const nav = within(screen.getByRole("navigation", { name: "Admin" }));
     const links = nav.getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Questions", "Question reports", "Users", "Plans & entitlements", "Mentors"]);
-    expect(links[2]).toHaveAttribute("aria-current", "page");
+    expect(links.map((l) => l.textContent)).toEqual(["Questions", "Question reports", "Current affairs", "Users", "Plans & entitlements", "Mentors"]);
+    expect(links[3]).toHaveAttribute("aria-current", "page");
     expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(11);
-    expect(ADMIN_SECTIONS).toHaveLength(16);
+    expect(ADMIN_SECTIONS).toHaveLength(17);
     expect(screen.getAllByText("Coming in a later phase")).toHaveLength(11);
   });
 });
@@ -123,7 +123,7 @@ describe("admin overview", () => {
   it("shows content editors only the question cards", async () => {
     serverApi.mockResolvedValue({ user: { ...admin, roles: ["content_editor"] } });
     render(await AdminHome());
-    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/admin/questions", "/admin/question-reports"]);
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/admin/questions", "/admin/question-reports", "/admin/affairs"]);
   });
 });
 
