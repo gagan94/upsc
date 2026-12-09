@@ -7,6 +7,7 @@ export const SEARCH_TABS = [
   { id: "lessons", label: "Lessons" },
   { id: "notes", label: "Notes" },
   { id: "questions", label: "Questions" },
+  { id: "news", label: "News" },
 ] as const;
 export type SearchType = (typeof SEARCH_TABS)[number]["id"];
 
@@ -18,6 +19,7 @@ export const TYPE_LABEL: Record<SearchResult["type"], string> = {
   note: "Note",
   lesson: "Lesson",
   question: "Question",
+  news: "News",
 };
 
 /** Trimmed query, or "" when it is too short to search. */
@@ -47,6 +49,6 @@ export function tabCount(
   tab: SearchType,
 ): number | null {
   if (!counts) return null;
-  if (tab === "all") return counts.notes + counts.lessons + counts.questions;
+  if (tab === "all") return counts.notes + counts.lessons + counts.questions + counts.news;
   return counts[tab];
 }

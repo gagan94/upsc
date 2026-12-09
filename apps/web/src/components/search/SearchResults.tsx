@@ -132,7 +132,7 @@ export function SearchResults({
           onChange={(t) => run(input, t as SearchType)}
           idPrefix={PREFIX}
         />
-        {["News", "Forum"].map((n) => (
+        {["Forum"].map((n) => (
           <button
             key={n}
             type="button"

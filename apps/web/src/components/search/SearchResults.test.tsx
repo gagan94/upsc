@@ -42,7 +42,7 @@ const body = (o: object = {}) => ({
       isSample: true,
     },
   ],
-  counts: { notes: 1, lessons: 1, questions: 1 },
+  counts: { notes: 1, lessons: 1, questions: 1, news: 0 },
   nextCursor: null,
   suggestions: [],
   ...o,
@@ -55,7 +55,7 @@ beforeEach(() => {
 });
 
 describe("SearchResults", () => {
-  it("renders rows with chips, counts, disabled News/Forum and inert snippets", async () => {
+  it("renders rows with chips, counts, News tab, disabled Forum and inert snippets", async () => {
     const { container } = render(
       <SearchResults initialQuery="fed" initialType="all" onAskAi={() => {}} />,
     );
@@ -63,7 +63,6 @@ describe("SearchResults", () => {
     expect(screen.getByText("Locked")).toBeInTheDocument();
     expect(screen.getByText("Sample")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "All (3)" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /News/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Forum/ })).toBeDisabled();
     expect(container.querySelector("mark")?.textContent).toBe("federal");
     expect(container.querySelector("script")).toBeNull();

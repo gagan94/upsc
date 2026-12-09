@@ -81,7 +81,7 @@ export type TaskStatus = "todo" | "in_progress" | "completed" | "skipped";
 export type TaskSource = "manual" | "starter_plan" | "system" | "seed";
 
 export interface TaskLink {
-  type: "practice_set" | "lesson" | "note" | "mentor_session";
+  type: "practice_set" | "lesson" | "note" | "mentor_session" | "article";
   id?: string;
   href?: string;
 }
@@ -639,7 +639,7 @@ export interface NoteDetail extends Omit<NoteCard, "snippet"> {
   createdAt: string;
 }
 export interface SearchResult {
-  type: "note" | "lesson" | "question";
+  type: "note" | "lesson" | "question" | "news";
   id: string;
   title: string;
   context: string;
@@ -650,7 +650,87 @@ export interface SearchResult {
 }
 export interface SearchResponse {
   results: SearchResult[];
-  counts: { notes: number; lessons: number; questions: number };
+  counts: { notes: number; lessons: number; questions: number; news: number };
   nextCursor: string | null;
   suggestions: string[];
+}
+
+// --- Current Affairs (Phase 2) ---
+export interface Block {
+  id: string;
+  type: "heading" | "paragraph" | "list" | "quote";
+  text?: string;
+  items?: string[];
+  ordered?: boolean;
+  level?: 2 | 3;
+}
+export interface Highlight {
+  id: string;
+  blockId: string;
+  start: number;
+  end: number;
+  quote: string;
+}
+export interface ArticleCard {
+  id: string;
+  title: string;
+  source: string;
+  publishedAt: string;
+  gsPapers: string[];
+  subjects: { id: string; title: string }[];
+  examUse: string[];
+  readMinutes: number;
+  brief: string;
+  status: string;
+  mappingPending: boolean;
+  isSample: boolean;
+  read: boolean;
+  bookmarked: boolean;
+  retracted: boolean;
+}
+export interface FeedResponse {
+  articles: ArticleCard[];
+  nextCursor: string | null;
+  date?: string;
+  fellBack?: boolean;
+}
+export interface ArticleDetail extends ArticleCard {
+  url: string | null;
+  author: string | null;
+  summary: string;
+  blocks: Block[] | null;
+  bodyAvailable: boolean;
+  retractReason: string | null;
+  verificationStatus: string;
+  analysis: { overview: string; prelimsPoints: string[]; mainsAngles: string[] };
+  syllabus: { nodeId: string; title: string; paper: string | null; examUse: string; confidence: number; origin: string }[];
+  state: { readAt: string | null; bookmarkedAt: string | null; lastPosition: number | null; highlights: Highlight[] };
+  next: { id: string; title: string } | null;
+  prev: { id: string; title: string } | null;
+}
+export interface ArticleRelated {
+  lessons: { id: string; title: string; href: string }[];
+  practice: { subjectId: string; title: string; questionCount: number; href: string }[];
+  notes: { id: string; title: string }[];
+}
+export interface DigestSummary {
+  id: string;
+  title: string;
+  periodStart: string;
+  periodEnd: string;
+  articleCount: number;
+}
+export interface DigestView {
+  digest: { id: string; title: string; periodStart: string; periodEnd: string };
+  groups: { key: string; title: string; articles: ArticleCard[] }[];
+}
+export interface NoteSource {
+  id: string;
+  sourceType: string;
+  sourceId: string;
+  anchor: { blockId: string; start: number; end: number } | null;
+  quote: string | null;
+  snapshot: { title: string; source: string; publishedAt: string; url: string | null; isSample: boolean };
+  status: "ok" | "changed" | "unavailable";
+  capturedAt: string;
 }

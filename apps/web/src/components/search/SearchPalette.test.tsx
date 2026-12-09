@@ -32,7 +32,7 @@ const res = (o: object = {}) => ({
       href: "/learn",
     },
   ],
-  counts: { notes: 1, lessons: 1, questions: 0 },
+  counts: { notes: 1, lessons: 1, questions: 0, news: 0 },
   nextCursor: null,
   suggestions: [],
   ...o,
