@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 const outline = "w-full rounded-control border border-border bg-surface px-4 py-2 text-sm font-semibold text-text";
 
-export function AskAiPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AskAiPanel({ open, onClose, prefill }: { open: boolean; onClose: () => void; prefill?: string }) {
   const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -33,6 +33,12 @@ export function AskAiPanel({ open, onClose }: { open: boolean; onClose: () => vo
           Ask AI
         </h2>
         <p className="text-sm text-text">Ask about the material in view. Close to return to the same screen.</p>
+        {prefill ? (
+          <p className="rounded-control border border-border bg-bg p-3 text-sm text-text">
+            <span className="block text-xs font-semibold text-muted">Your question</span>
+            {prefill}
+          </p>
+        ) : null}
         <p className="text-sm text-muted">No study material attached</p>
         <div className="flex flex-col gap-2">
           <button type="button" className="w-full rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-text">

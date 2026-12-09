@@ -23,7 +23,7 @@ const nextIstMidnight = () =>
   new Date(Math.ceil((Date.now() + IST_OFFSET_MS) / IST_DAY_MS) * IST_DAY_MS - IST_OFFSET_MS);
 
 describe('FEATURE_KEYS', () => {
-  it('has the 20 keys', () => expect(FEATURE_KEYS).toHaveLength(20));
+  it('has the 21 keys', () => expect(FEATURE_KEYS).toHaveLength(21));
 });
 
 describe('EntitlementsService', () => {

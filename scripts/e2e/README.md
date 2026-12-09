@@ -56,3 +56,16 @@ Requirements and behaviour:
 - The seeded "starting soon" booking is created at seed time + 5 minutes, so run the script soon after seeding. After that booking is completed, the script skips the steps that need it (and says so in `summary.json`) instead of failing; the same applies to the already-approved applicant and the already-reviewed mentor3 session.
 - The first available slot is booked (no fixed time); the goal, review and feedback text carry a timestamp so re-runs do not collide. Each run leaves one extra booking for mentor1 (and its slot is taken until it is past), and re-seeding resets the applicant to a student with a pending application.
 - 404 is expected (and checked) only for student2 opening the first student's feedback page.
+
+# Phase 2 end-to-end click-through (Notes & Search)
+
+`phase2.mjs` uses the same setup, flags (`--base-url`, `--out`, `--dry-run`, `--only`, `--headed`, `--skip-warmup`), failure rule and exit codes as `phase1.mjs`. Run it by hand, never in CI:
+
+```
+DEMO_PASSWORD=... PLAYWRIGHT_DIR=/tmp/pw node scripts/e2e/phase2.mjs --base-url https://<web-url> --out ./e2e-out
+```
+
+- Scenario `a` (student): sample notes visible, create + type + autosave, reload keeps the text, tags and notebook change, delete then restore from Trash, Ctrl+K search, search page tabs (no answers shown for questions), empty state with Ask AI, and a two-tab version conflict (the one expected 409).
+- Scenario `b` (student2): sees none of the first student's notes in search and gets a not-found page for a foreign note id.
+- Re-running leaves one extra `E2E note <stamp>` per run in the student's notes; delete it from Trash if you want a clean list.
+- Not covered by the script: Undo after delete (the editor has none, see `docs/superpowers/phase-2-followups.md`).

@@ -31,7 +31,7 @@ Status key: `[ ]` not started, `[~]` in progress / partial, `[x]` done (first dr
 | 99 | `99-roadmap.md` | Build phases, task-breakdown guidance, open decisions register | [x] |
 
 ## Next action
-Write the Phase 2 (Current affairs & Notes) implementation plan; no product code until the owner approves it. Phases 0, 1 and 6 are built and live (Phase 6 was built ahead of Phases 2–5). Phases 2–5 and 7 are not started; Phase 8 (Learn) has only the catalog tables and a basic subject list. Phase 2 needs its own sample articles: `apps/api/seed-data` has none.
+Owner: run the Phase 2 go-live steps in `docs/demo/phase-2.md` (migration 0011, seed, `./scripts/deploy.sh` → `SMOKE OK`, then `scripts/e2e/phase2.mjs`). Then write the Phase 3 (AI core) plan; no product code until the owner approves it. Phases 0, 1 and 6 are live; Phase 2 **Notes & Search is built (not yet deployed)**; **Current Affairs (the rest of Phase 2) is deferred** (plan kept in `docs/superpowers/plans/`). Phases 3–5 and 7 are not started; Phase 8 (Learn) has only the catalog tables and a basic subject list.
 
 ## Session log
 - 2026-10-27: Brainstorm done (see `DECISIONS.md`). Figma file fully indexed (`figma/FRAME_INDEX.md`, 1,041 top-level frames). Tracking files created. Spec writing started.
@@ -45,3 +45,4 @@ Write the Phase 2 (Current affairs & Notes) implementation plan; no product code
 - 2026-10-30: **Phase 1 live and merged** (PR #4 + boundary fix). Web https://upsc-web-rho.vercel.app, API https://upsc-api.onrender.com. Smoke 10/10, browser click-through 30/30. 20 feature tasks + final review fix wave + a production-only server/client boundary fix. Next: Phase 2 (Current affairs & Notes) — plan not yet written.
 - 2026-11-29: Phase 6 (Mentorship, free) implemented on branch `phase-6-mentorship` (API, web, seed, e2e script, runbook). Live migration, seed, deploy and e2e verification are pending — see `docs/demo/phase-6.md` and `docs/superpowers/phase-6-followups.md`.
 - 2026-12-07: Owner confirmed Phase 6 is verified and working live. Checked the same day: 381 API and 642 web tests pass, build succeeds.
+- 2026-12-08: Phase 2 narrowed to **Notes & Search** (Current Affairs deferred). Built on branch `claude/phase-2-implementation-plan-tislh3`: notes/notebooks/trash/search API, seed notes, notes overview, Tiptap editor with autosave + conflict handling, search page and ⌘K palette, `scripts/e2e/phase2.mjs`. Live migration, deploy and e2e run are pending the owner — see `docs/demo/phase-2.md` and `docs/superpowers/phase-2-followups.md`.

@@ -149,7 +149,7 @@ describe('admin API', () => {
       const free = res.body.plans.find((p: { key: string }) => p.key === 'free');
       expect(free).toMatchObject({ key: 'free', isDefault: true });
       expect(typeof free.name).toBe('string');
-      expect(free.entitlements).toHaveLength(20);
+      expect(free.entitlements).toHaveLength(21);
       expect(Object.keys(free.entitlements[0]).sort()).toEqual(['enabled', 'featureKey', 'limitValue', 'period']);
       const keys = free.entitlements.map((e: { featureKey: string }) => e.featureKey);
       expect(keys).toEqual([...keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));

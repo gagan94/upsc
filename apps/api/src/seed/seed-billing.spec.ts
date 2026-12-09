@@ -17,7 +17,7 @@ describe('seedBilling', () => {
     await close();
   });
 
-  it.each(['mentorship.book', 'mentor.apply'])('free plan enables %s without a limit', async (key) => {
+  it.each(['mentorship.book', 'mentor.apply', 'notes.basic'])('free plan enables %s without a limit', async (key) => {
     const [row] = await db
       .select()
       .from(planEntitlements)
