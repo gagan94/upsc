@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ConflictBanner } from "@/components/notes/ConflictBanner";
 import { LeaveDraftDialog } from "@/components/notes/LeaveDraftDialog";
 import { RichTextArea } from "@/components/notes/RichTextArea";
+import { SourcePanel } from "@/components/notes/SourcePanel";
 import { TagInput } from "@/components/notes/TagInput";
 import { useNoteAutosave } from "@/components/notes/useNoteAutosave";
 import { Banner } from "@/components/ui/Banner";
@@ -193,6 +194,7 @@ export function NoteEditor({ note, notebooks }: { note: NoteDetail; notebooks: N
           auto.update({ tags: t });
         }}
       />
+      <SourcePanel noteId={note.id} sources={note.sources ?? []} />
       <p className="text-xs text-muted">
         <Link href="/notes/trash" className="text-primary">
           Deleted notes

@@ -12,6 +12,7 @@ export const card = (id: string, o: Partial<NoteCard> = {}): NoteCard => ({
   syllabusNodeId: null,
   tags: [],
   snippet: "",
+  kind: "typed",
   pinned: false,
   updatedAt: "2026-12-08T10:00:00Z",
   deletedAt: null,

@@ -26,6 +26,12 @@ describe("NotesOverview", () => {
     expect(screen.getByRole("navigation", { name: "Notebooks" })).toBeInTheDocument();
   });
 
+  it("labels kinds", () => {
+    render(<NotesOverview {...base} notes={[card("1"), card("2", { kind: "source_excerpt" })]} />);
+    expect(screen.getAllByText("Typed · Personal notebook").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Source linked · Exact excerpt retained").length).toBeGreaterThan(0);
+  });
+
   it("shows snippet markers as <mark> and never injects HTML", () => {
     const { container } = render(<NotesOverview {...base} notes={[card("1", { snippet: "see <<federalism>> and <script>x</script>" })]} query={{ q: "federalism" }} />);
     const mark = container.querySelector("mark");

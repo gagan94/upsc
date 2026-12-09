@@ -30,6 +30,7 @@ const note = (o: Partial<NoteDetail> = {}): NoteDetail => ({
   notebook: { id: "nb-polity", name: "Indian Polity" },
   syllabusNodeId: null,
   tags: ["polity"],
+  kind: "typed",
   pinned: false,
   updatedAt: "2026-12-08T10:00:00Z",
   deletedAt: null,

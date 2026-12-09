@@ -629,11 +629,13 @@ export interface NoteCard {
   tags: string[];
   /** Plain text; matched words are wrapped in `<<` and `>>` (never HTML). */
   snippet: string;
+  kind: "typed" | "source_excerpt";
   pinned: boolean;
   updatedAt: string;
   deletedAt: string | null;
 }
 export interface NoteDetail extends Omit<NoteCard, "snippet"> {
+  sources?: NoteSource[];
   doc: NoteDoc;
   version: number;
   createdAt: string;

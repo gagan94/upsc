@@ -19,12 +19,12 @@ export interface NoteCard {
   syllabusNodeId: string | null;
   tags: string[];
   snippet: string;
+  kind: 'typed' | 'source_excerpt';
   pinned: boolean;
   updatedAt: string;
   deletedAt: string | null;
 }
 export interface NoteDetail extends Omit<NoteCard, 'snippet'> {
-  kind: 'typed' | 'source_excerpt';
   doc: NoteDoc;
   version: number;
   createdAt: string;

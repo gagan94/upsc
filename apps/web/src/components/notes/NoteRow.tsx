@@ -28,6 +28,9 @@ export function NoteRow({
             {note.notebook.name} · Updated {formatUpdated(note.updatedAt)}
           </span>
         </div>
+        <p className="mt-0.5 text-xs font-semibold text-muted">
+          {note.kind === "source_excerpt" ? "Source linked · Exact excerpt retained" : "Typed · Personal notebook"}
+        </p>
         {note.snippet ? <HighlightedSnippet snippet={note.snippet} className="mt-1 line-clamp-2 text-sm text-muted" /> : null}
         {note.tags.length ? (
           <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Tags">
