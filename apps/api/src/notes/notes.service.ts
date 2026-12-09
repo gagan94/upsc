@@ -24,6 +24,7 @@ export interface NoteCard {
   deletedAt: string | null;
 }
 export interface NoteDetail extends Omit<NoteCard, 'snippet'> {
+  kind: 'typed' | 'source_excerpt';
   doc: NoteDoc;
   version: number;
   createdAt: string;
@@ -35,6 +36,7 @@ export interface NewNote {
   syllabusNodeId?: string | null;
   tags?: string[];
   doc?: NoteDoc;
+  kind?: 'typed' | 'source_excerpt';
 }
 export interface NotePatch {
   version: number;
@@ -77,6 +79,7 @@ export class NotesService {
       pinned: row.pinned,
       updatedAt: row.updatedAt.toISOString(),
       deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
+      kind: row.kind,
       doc: row.bodyDoc,
       version: row.version,
       createdAt: row.createdAt.toISOString(),
@@ -108,6 +111,7 @@ export class NotesService {
       id,
       userId,
       notebookId,
+      kind: input.kind ?? 'typed',
       title: input.title?.trim() || 'Untitled note',
       bodyDoc: doc,
       bodyText: docToText(doc),

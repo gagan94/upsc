@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { EntitlementGuard } from '../billing/entitlement.guard';
 import { RequiresEntitlement } from '../billing/requires-entitlement.decorator';
@@ -10,6 +11,7 @@ import type { UserView } from '../identity/users.service';
 import { noteDocSchema } from './doc';
 import { NotebooksService } from './notebooks.service';
 import { NotesService } from './notes.service';
+import { SourcesService } from './sources.service';
 
 const uuid = z.string().uuid();
 const tag = z.string().trim().min(1).max(30);
@@ -32,6 +34,19 @@ const patchSchema = z.object({
   notebookId: uuid.optional(),
   syllabusNodeId: uuid.nullable().optional(),
   pinned: z.boolean().optional(),
+});
+const fromSourceSchema = z.object({
+  sourceType: z.literal('article'),
+  sourceId: uuid,
+  mode: z.enum(['passage', 'reference']),
+  anchor: z.object({ blockId: z.string().max(20), start: z.number().int().min(0), end: z.number().int().min(1) }).optional(),
+  quote: z.string().trim().min(1).max(1500).optional(),
+  target: z
+    .union([
+      z.object({ noteId: uuid }),
+      z.object({ new: z.object({ title: title.optional(), notebookId: uuid.optional(), tags: tags.optional() }) }),
+    ])
+    .optional(),
 });
 const listSchema = z.object({
   notebook: uuid.optional(),
@@ -88,7 +103,10 @@ export class NotebooksController {
 @Controller('notes')
 @UseGuards(AuthGuard)
 export class NotesController {
-  constructor(private readonly notes: NotesService) {}
+  constructor(
+    private readonly notes: NotesService,
+    private readonly sources: SourcesService,
+  ) {}
 
   @Post()
   @UseGuards(EntitlementGuard)
@@ -122,9 +140,24 @@ export class NotesController {
     return { updated: await this.notes.bulk(user.id, b.ids, action) };
   }
 
+  @Post('from-source')
+  @UseGuards(EntitlementGuard)
+  @RequiresEntitlement('notes.basic')
+  async fromSource(@CurrentUser() user: UserView, @Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const r = await this.sources.saveFromSource(user.id, parse(fromSourceSchema, body));
+    res.status(r.duplicate ? 200 : 201);
+    return r;
+  }
+
+  @Post(':id/sources/:sourceId/keep')
+  @HttpCode(204)
+  async keep(@CurrentUser() user: UserView, @Param('id') nid: string, @Param('sourceId') sid: string): Promise<void> {
+    await this.sources.keep(user.id, id(nid, 'Note'), id(sid, 'Source'));
+  }
+
   @Get(':id')
   async get(@CurrentUser() user: UserView, @Param('id') nid: string) {
-    return { note: await this.notes.get(user.id, id(nid, 'Note')) };
+    return { note: await this.sources.withSources(user.id, id(nid, 'Note')) };
   }
 
   @Patch(':id')
