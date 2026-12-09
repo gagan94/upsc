@@ -7,6 +7,7 @@ import { AuthGuard } from '../identity/auth.guard';
 import { CurrentUser } from '../identity/decorators';
 import type { UserView } from '../identity/users.service';
 import { ArticlesService } from './articles.service';
+import { HomeWidgetService } from './home-widget';
 
 const list = z
   .string()
@@ -39,5 +40,17 @@ export class ArticlesController {
   @Get()
   list(@CurrentUser() user: UserView, @Query() query: unknown) {
     return this.articles.list(user.id, parse(feedSchema, query));
+  }
+}
+
+@Controller('affairs/home')
+@UseGuards(AuthGuard, EntitlementGuard)
+@RequiresEntitlement('affairs.read')
+export class AffairsHomeController {
+  constructor(private readonly widget: HomeWidgetService) {}
+
+  @Get()
+  home(@CurrentUser() user: UserView) {
+    return this.widget.home(user);
   }
 }

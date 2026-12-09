@@ -3,10 +3,11 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { EntitlementGuard } from '../billing/entitlement.guard';
 import { RequiresEntitlement } from '../billing/requires-entitlement.decorator';
-import { parse } from '../common/validation';
+import { dateISO, parse } from '../common/validation';
 import { AuthGuard } from '../identity/auth.guard';
 import { CurrentUser } from '../identity/decorators';
 import type { UserView } from '../identity/users.service';
+import { HomeWidgetService } from './home-widget';
 import { StateService } from './state.service';
 
 const position = z.object({ position: z.number().min(0).max(1) });
@@ -16,7 +17,10 @@ const report = z.object({ kind: z.enum(['mapping', 'error']), message: z.string(
 @Controller('affairs/articles/:id')
 @UseGuards(AuthGuard)
 export class StateController {
-  constructor(private readonly state: StateService) {}
+  constructor(
+    private readonly state: StateService,
+    private readonly widget: HomeWidgetService,
+  ) {}
 
   @Get()
   @UseGuards(EntitlementGuard)
@@ -28,6 +32,14 @@ export class StateController {
   @Get('related')
   related(@CurrentUser() u: UserView, @Param('id', ParseUUIDPipe) id: string) {
     return this.state.related(u.id, id);
+  }
+
+  @Post('add-to-planner')
+  async addToPlanner(@CurrentUser() u: UserView, @Param('id', ParseUUIDPipe) id: string, @Body() b: unknown, @Res({ passthrough: true }) res: Response) {
+    const p = parse(z.object({ date: dateISO.optional(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional() }), b ?? {});
+    const r = await this.widget.addToPlanner(u, id, p);
+    res.status(r.duplicate ? 200 : 201);
+    return { task: r.task };
   }
 
   @Post('read')
