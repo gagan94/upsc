@@ -4,6 +4,8 @@
 >
 > **Status: DRAFT for owner approval (2026-12-19). No product code until the owner approves this plan and answers the open questions at the end** (project rule in `CLAUDE.md`). Nothing here is built.
 
+> **UPDATE 2026-12-19 (owner feedback): Notes is now planned in `2026-12-19-notes-complete.md` and is built FIRST, before Revision.** That document **supersedes** this file's Notes material: tasks N1–N10, the note `kind`/type labels, all export and download work (N4, Export dialog, "Download" buttons), OCR review and handwritten upload/viewer (N7–N9), and the notes search notes in §8. Notes now have **sections**; excerpts saved from Learn store subject, topic and lesson section; global search is word-level with a breadcrumb per hit. Revision and Learn sections below are unchanged except that they build on the new Notes model (cards and lesson hooks use `from-source` with a note section). Build order: **Notes → Revision → Learn.**
+
 **Goal:** Close the gap between the Figma designs and the app for three study areas, end to end (database, API, web, seed data, tests):
 1. **Notes gaps:** note types and linked sources, "Source changed / unavailable", add-to-revision, handwritten pages with scan preview and OCR review, annotations, export/download, notebook page, note tools, Ask-AI-on-note seam.
 2. **Revision (new module):** cards, a spaced-repetition scheduler, recall sessions, overview, schedule, filters, trends, mistake notebook re-attempts, create-from-source flows.
