@@ -11,6 +11,7 @@ export interface NotesQuery {
   subject?: string;
   topic?: string;
   tag?: string;
+  hasSources?: boolean;
   q?: string;
   sort?: NoteSort;
   deleted?: boolean;
@@ -24,6 +25,7 @@ export function notesQueryString(p: NotesQuery): string {
   if (p.subject) sp.set("subject", p.subject);
   if (p.topic) sp.set("topic", p.topic);
   if (p.tag) sp.set("tag", p.tag);
+  if (p.hasSources) sp.set("hasSources", "true");
   if (p.q) sp.set("q", p.q);
   if (p.sort && p.sort !== "updated") sp.set("sort", p.sort);
   if (p.deleted) sp.set("deleted", "true");

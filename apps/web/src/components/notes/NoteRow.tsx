@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HighlightedSnippet } from "@/components/notes/HighlightedSnippet";
-import { formatUpdated } from "@/lib/notes-views";
+import { formatUpdated, topicPath } from "@/lib/notes-views";
 import type { NoteCard } from "@/lib/types";
 
 export function NoteRow({
@@ -28,6 +28,13 @@ export function NoteRow({
             {note.notebook.name} · Updated {formatUpdated(note.updatedAt)}
           </span>
         </div>
+        {note.subject || note.topic || note.sectionCount > 1 || note.sourceCount > 0 ? (
+          <ul className="mt-1 flex flex-wrap gap-1.5 text-xs text-muted" aria-label="Note details">
+            {note.subject || note.topic ? <li className="rounded-full border border-border bg-bg px-2 py-0.5 text-text">{topicPath(note.subject, note.topic)}</li> : null}
+            {note.sectionCount > 1 ? <li>{note.sectionCount} sections</li> : null}
+            {note.sourceCount > 0 ? <li>{note.sourceCount} saved {note.sourceCount === 1 ? "passage" : "passages"}</li> : null}
+          </ul>
+        ) : null}
         {note.snippet ? <HighlightedSnippet snippet={note.snippet} className="mt-1 line-clamp-2 text-sm text-muted" /> : null}
         {note.tags.length ? (
           <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Tags">

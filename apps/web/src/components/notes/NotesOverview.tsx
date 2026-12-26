@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { NewNoteDialog } from "@/components/notes/NewNoteDialog";
+import { NotesFiltersDialog } from "@/components/notes/NotesFiltersDialog";
 import { NoteRow } from "@/components/notes/NoteRow";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
@@ -24,11 +25,17 @@ export function NotesOverview({
   notes: initialNotes,
   nextCursor: initialCursor,
   query,
+  compact = false,
+  basePath = "/notes",
 }: {
   notebooks: Notebook[];
   notes: NoteCard[];
   nextCursor: string | null;
   query: NotesQuery;
+  /** A notebook page: no page title or notebook rail (the page supplies its own header). */
+  compact?: boolean;
+  /** Where list URLs point (a notebook page keeps its notebook in the path, not the query). */
+  basePath?: string;
 }) {
   const router = useRouter();
   const [notebooks, setNotebooks] = useState(initialNotebooks);
@@ -39,14 +46,17 @@ export function NotesOverview({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState(query.q ?? "");
   const [moveTo, setMoveTo] = useState("");
   const [bulkTag, setBulkTag] = useState("");
   const [newBook, setNewBook] = useState("");
 
-  const filtered = Boolean(query.notebook || query.tag || query.q);
-  const go = (next: NotesQuery) => router.push(`/notes${notesQueryString(next)}`);
-  const tagHref = (tag: string) => `/notes${notesQueryString({ ...query, tag, cursor: undefined })}`;
+  const filtered = Boolean(query.notebook || query.subject || query.topic || query.tag || query.hasSources || query.q);
+  const subjectName = notebooks.find((n) => n.syllabusNodeId === query.subject)?.name;
+  const urlQuery = (q: NotesQuery): NotesQuery => (basePath === "/notes" ? q : { ...q, notebook: undefined });
+  const go = (next: NotesQuery) => router.push(`${basePath}${notesQueryString(urlQuery(next))}`);
+  const tagHref = (tag: string) => `${basePath}${notesQueryString(urlQuery({ ...query, tag, cursor: undefined }))}`;
 
   const reload = async () => {
     const [n, b] = await Promise.all([
@@ -122,20 +132,26 @@ export function NotesOverview({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-text">Notes</h1>
-          <p className="mt-1 text-sm text-muted">Your explanations and saved sources, together.</p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/notes/trash" className="rounded-control border border-border bg-surface px-4 py-2 text-sm font-semibold text-text">
-            Trash
-          </Link>
+      {compact ? (
+        <div className="flex justify-end">
           <Button onClick={() => setDialog(true)}>New note</Button>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-text">Notes</h1>
+            <p className="mt-1 text-sm text-muted">Your explanations and saved sources, together.</p>
+          </div>
+          <div className="flex gap-2">
+            <Link href="/notes/trash" className="rounded-control border border-border bg-surface px-4 py-2 text-sm font-semibold text-text">
+              Trash
+            </Link>
+            <Button onClick={() => setDialog(true)}>New note</Button>
+          </div>
+        </div>
+      )}
 
-      {latest ? (
+      {latest && !compact ? (
         <section aria-labelledby="continue-heading" className="rounded-card border border-border bg-surface p-4">
           <h2 id="continue-heading" className="text-[13px] font-semibold uppercase tracking-wide text-muted">
             Continue editing
@@ -147,7 +163,8 @@ export function NotesOverview({
         </section>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-[220px_1fr]">
+      <div className={compact ? "grid gap-4" : "grid gap-4 md:grid-cols-[220px_1fr]"}>
+        {compact ? null : (
         <nav aria-label="Notebooks" className="flex flex-col gap-1">
           <Link href="/notes" aria-current={!query.notebook ? "page" : undefined} className={`rounded-control px-3 py-1.5 text-sm ${!query.notebook ? "bg-primary text-primary-text" : "text-text hover:bg-bg"}`}>
             All notes
@@ -155,7 +172,7 @@ export function NotesOverview({
           {notebooks.map((b) => (
             <Link
               key={b.id}
-              href={`/notes${notesQueryString({ notebook: b.id })}`}
+              href={`/notes/notebooks/${b.id}`}
               aria-current={query.notebook === b.id ? "page" : undefined}
               className={`flex justify-between rounded-control px-3 py-1.5 text-sm ${query.notebook === b.id ? "bg-primary text-primary-text" : "text-text hover:bg-bg"}`}
             >
@@ -176,6 +193,7 @@ export function NotesOverview({
             </Button>
           </form>
         </nav>
+        )}
 
         <div className="flex flex-col gap-3">
           <form
@@ -201,14 +219,20 @@ export function NotesOverview({
             <Button type="submit" variant="secondary">
               Search
             </Button>
+            <Button variant="secondary" onClick={() => setFiltersOpen(true)}>
+              Filters
+            </Button>
           </form>
 
-          {query.tag || query.q ? (
+          {query.tag || query.q || query.subject || query.topic || query.hasSources ? (
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
               Filters:
+              {query.subject ? <span className="rounded-full border border-border bg-bg px-2 py-0.5 text-text">Subject: {subjectName ?? "chosen subject"}</span> : null}
+              {query.topic ? <span className="rounded-full border border-border bg-bg px-2 py-0.5 text-text">Topic filter on</span> : null}
+              {query.hasSources ? <span className="rounded-full border border-border bg-bg px-2 py-0.5 text-text">With saved passages</span> : null}
               {query.tag ? <span className="rounded-full border border-border bg-bg px-2 py-0.5 text-text">Tag: {query.tag}</span> : null}
               {query.q ? <span className="rounded-full border border-border bg-bg px-2 py-0.5 text-text">“{query.q}”</span> : null}
-              <Link href={`/notes${notesQueryString({ notebook: query.notebook })}`} className="font-semibold text-primary">
+              <Link href={`${basePath}${notesQueryString(urlQuery({ notebook: query.notebook }))}`} className="font-semibold text-primary">
                 Clear filters
               </Link>
             </p>
@@ -281,6 +305,7 @@ export function NotesOverview({
           ) : null}
         </div>
       </div>
+      {filtersOpen ? <NotesFiltersDialog open onClose={() => setFiltersOpen(false)} notebooks={notebooks} query={query} onApply={go} /> : null}
       {dialog ? <NewNoteDialog open onClose={() => setDialog(false)} notebooks={notebooks} defaultNotebookId={query.notebook} /> : null}
     </div>
   );

@@ -122,4 +122,62 @@ describe("NotesOverview", () => {
     expect(apiFetch).toHaveBeenCalledWith("/notes?cursor=25");
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
+
+  describe("notes v2", () => {
+    it("shows every note with its subject and topic, section count and saved passages, and no type label or download", () => {
+      render(
+        <NotesOverview
+          {...base}
+          notes={[
+            card("1", { subject: { id: "s", title: "Indian Polity" }, topic: { id: "t", title: "Preamble", subject: { id: "s", title: "Indian Polity" } }, sectionCount: 3, sourceCount: 2 }),
+            card("2", { sectionCount: 1, sourceCount: 0 }),
+          ]}
+        />,
+      );
+      const row = screen.getAllByRole("listitem").find((li) => li.textContent?.includes("Note 1"))!;
+      expect(within(row).getByText("Indian Polity › Preamble")).toBeInTheDocument();
+      expect(within(row).getByText("3 sections")).toBeInTheDocument();
+      expect(within(row).getByText("2 saved passages")).toBeInTheDocument();
+      const plain = screen.getAllByRole("listitem").find((li) => li.textContent?.includes("Note 2"))!;
+      expect(within(plain).queryByText(/section/)).toBeNull();
+      expect(within(plain).queryByText(/saved passage/)).toBeNull();
+      for (const w of [/download/i, /export/i, /handwritten/i, /source-linked/i]) expect(screen.queryByText(w)).toBeNull();
+    });
+
+    it("notebook links open the notebook page", () => {
+      render(<NotesOverview {...base} notes={[card("1")]} />);
+      expect(within(screen.getByRole("navigation", { name: "Notebooks" })).getByRole("link", { name: /Indian Polity/ })).toHaveAttribute("href", "/notes/notebooks/nb-polity");
+    });
+
+    it("the Filters dialog applies notebook, subject, tag and saved-passages to the URL", async () => {
+      render(<NotesOverview {...base} notes={[card("1")]} />);
+      await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+      const dialog = screen.getByRole("dialog", { name: "Filter notes" });
+      await userEvent.selectOptions(within(dialog).getByLabelText("Subject"), "Indian Polity");
+      await userEvent.type(within(dialog).getByLabelText("Tag"), "polity");
+      await userEvent.click(within(dialog).getByLabelText(/saved passages from lessons/));
+      await userEvent.click(within(dialog).getByRole("button", { name: "Apply filters" }));
+      expect(push).toHaveBeenCalledWith("/notes?subject=n1&tag=polity&hasSources=true");
+    });
+
+    it("shows the chosen filters and a way to clear them", () => {
+      render(<NotesOverview {...base} notes={[]} query={{ subject: "n1", hasSources: true }} />);
+      expect(screen.getByText("Subject: Indian Polity")).toBeInTheDocument();
+      expect(screen.getByText("With saved passages")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute("href", "/notes");
+      expect(screen.getByText("No notes match these filters")).toBeInTheDocument();
+    });
+
+    it("compact (notebook page) has no page title, rail or continue card, and keeps its own path in links", async () => {
+      render(<NotesOverview {...base} notes={[card("1", { tags: ["polity"] })]} query={{ notebook: "nb-polity" }} compact basePath="/notes/notebooks/nb-polity" />);
+      expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();
+      expect(screen.queryByRole("navigation", { name: "Notebooks" })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "Continue editing" })).toBeNull();
+      expect(screen.getByRole("link", { name: "polity" })).toHaveAttribute("href", "/notes/notebooks/nb-polity?tag=polity");
+      await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+      await userEvent.type(screen.getByLabelText("Tag"), "x");
+      await userEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+      expect(push).toHaveBeenCalledWith("/notes/notebooks/nb-polity?tag=x");
+    });
+  });
 });

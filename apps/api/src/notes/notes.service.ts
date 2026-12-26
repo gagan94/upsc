@@ -62,6 +62,8 @@ export interface ListQuery {
   /** Syllabus node id of a topic. */
   topic?: string;
   tag?: string;
+  /** Only notes that contain saved excerpts. */
+  hasSources?: boolean;
   q?: string;
   sort?: 'updated' | 'created' | 'title';
   deleted?: boolean;
@@ -174,6 +176,7 @@ export class NotesService {
       );
     }
     if (q.tag) where.push(sql`${q.tag} = any(${userNotes.tags})`);
+    if (q.hasSources) where.push(sql`${userNotes.sourceCount} > 0`);
     const wq = q.q?.trim() ? parseWordQuery(q.q) : null;
     if (wq) where.push(sql`exists (select 1 from notes.search_units u where u.note_id = ${userNotes.id} and ${unitMatches(sql`u.text`, wq)})`);
     const order =

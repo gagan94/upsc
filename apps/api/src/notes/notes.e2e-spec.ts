@@ -380,6 +380,35 @@ describe('notes api', () => {
     expect((await call('get', '/notes/topics?subject=nope', 'tp-1')).status).toBe(400);
   });
 
+  it('lists every non-trashed note, and can limit to notes with saved excerpts', async () => {
+    const plain = await mk('ls-1', { title: 'Plain' });
+    const other = await mk('ls-1', { title: 'Other' });
+    expect((await listIds('ls-1')).sort()).toEqual([plain.id, other.id].sort());
+    expect(await listIds('ls-1', '?hasSources=true')).toEqual([]);
+    const [u] = await db.select({ id: users.id }).from(users).where(eq(users.authSubject, 'ls-1'));
+    const sec = await firstSection('ls-1', other.id);
+    const { noteSources } = await import('../db/schema/notes');
+    const { refreshNoteCache } = await import('./note-cache');
+    await db.insert(noteSources).values({
+      id: '00000000-0000-4000-8000-0000000000aa',
+      userId: u.id,
+      noteId: other.id,
+      sectionId: sec.id,
+      sourceType: 'lesson',
+      sourceId: '00000000-0000-4000-8000-0000000000bb',
+      anchor: { blockId: '0', start: 0, end: 1 },
+      quote: 'q',
+      quoteHash: 'h',
+      sourceTextHash: 'h',
+      lessonTitle: 'L',
+    });
+    await refreshNoteCache(db, other.id);
+    expect(await listIds('ls-1', '?hasSources=true')).toEqual([other.id]);
+    expect(await listIds('ls-1', '?hasSources=false')).toHaveLength(2);
+    const cards = (await call('get', '/notes', 'ls-1')).body.notes as { id: string; sourceCount: number; sectionCount: number }[];
+    expect(cards.find((c) => c.id === other.id)).toMatchObject({ sourceCount: 1, sectionCount: 1 });
+  });
+
   it('402 when notes.basic is disabled on the plan', async () => {
     const [free] = await db.select().from(plans).where(eq(plans.key, 'free'));
     await db

@@ -9,11 +9,14 @@ export const dynamic = "force-dynamic";
 
 type Data = { notebooks: Notebook[]; notes: NoteCard[]; nextCursor: string | null };
 
-export default async function NotesPage({ searchParams }: { searchParams: Promise<{ notebook?: string; tag?: string; q?: string; sort?: string }> }) {
+export default async function NotesPage({ searchParams }: { searchParams: Promise<{ notebook?: string; subject?: string; topic?: string; tag?: string; hasSources?: string; q?: string; sort?: string }> }) {
   const sp = await searchParams;
   const query: NotesQuery = {
     notebook: sp.notebook || undefined,
+    subject: sp.subject || undefined,
+    topic: sp.topic || undefined,
     tag: sp.tag || undefined,
+    hasSources: sp.hasSources === "true" || undefined,
     q: sp.q?.trim() || undefined,
     sort: isNoteSort(sp.sort) ? sp.sort : undefined,
   };
