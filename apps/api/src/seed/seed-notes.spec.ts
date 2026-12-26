@@ -4,7 +4,7 @@ import request from 'supertest';
 import { createTestApp } from '../../test/app';
 import { signTestToken, TEST_JWT_SECRET, TEST_SUPABASE_URL } from '../../test/tokens';
 import { users } from '../db/schema';
-import { userNotes } from '../db/schema/notes';
+import { noteSections, userNotes } from '../db/schema/notes';
 import { noteDocSchema } from '../notes/doc';
 import { FakeAuthAdmin } from './auth-admin';
 import { runSeed } from './run-seed';
@@ -38,9 +38,13 @@ describe('seedNotes', () => {
     const rows = await db.select().from(userNotes);
     expect(rows).toHaveLength(6);
     for (const r of rows) {
-      expect(noteDocSchema.safeParse(r.bodyDoc).success).toBe(true);
       expect(r.tags).toContain('sample');
-      expect(r.bodyText.length).toBeGreaterThan(0);
+      expect(r.sectionCount).toBe(1);
+      expect(r.preview.length).toBeGreaterThan(0);
+      const secs = await db.select().from(noteSections).where(eq(noteSections.noteId, r.id));
+      expect(secs).toHaveLength(1);
+      expect(noteDocSchema.safeParse(secs[0].bodyDoc).success).toBe(true);
+      expect(secs[0].bodyText.length).toBeGreaterThan(0);
     }
   });
 

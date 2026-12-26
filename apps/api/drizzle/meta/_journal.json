@@ -92,6 +92,20 @@
       "when": 1798298447089,
       "tag": "0012_topic_link",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798298555004,
+      "tag": "0013_notes_sections",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798298555970,
+      "tag": "0014_backfill_sections",
+      "breakpoints": true
     }
   ]
 }

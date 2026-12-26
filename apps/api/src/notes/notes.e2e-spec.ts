@@ -4,7 +4,7 @@ import request from 'supertest';
 import { createTestApp } from '../../test/app';
 import { signTestToken, TEST_JWT_SECRET, TEST_SUPABASE_URL } from '../../test/tokens';
 import type { Db } from '../db/db.module';
-import { notebooks, planEntitlements, plans, userNotes, users } from '../db/schema';
+import { notebooks, planEntitlements, plans, syllabusNodes, userNotes, users } from '../db/schema';
 import { seedBilling } from '../seed/seed-billing';
 import { seedCatalog } from '../seed/seed-catalog';
 import type { SeedContext } from '../seed/run-seed';
@@ -92,7 +92,10 @@ describe('notes api', () => {
     expect(n).toMatchObject({ title: 'Untitled note', version: 1, tags: [] });
     expect(n.notebook.name).toBe('Unfiled');
     const full = await call('get', `/notes/${n.id}`, 'n-1');
-    expect(full.body.note.doc).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] });
+    expect(full.body.note.sections).toHaveLength(1);
+    expect(full.body.note.sections[0]).toMatchObject({ title: 'Section 1', position: 0, version: 1, doc: { type: 'doc', content: [{ type: 'paragraph' }] }, excerpts: [] });
+    expect(full.body.note).toMatchObject({ sectionCount: 1, sourceCount: 0 });
+    expect(full.body.note.kind).toBeUndefined();
   });
 
   it('rejects bad input: unknown node, too many tags, long doc', async () => {
@@ -102,17 +105,27 @@ describe('notes api', () => {
     expect((await call('post', '/notes', 'n-2', { notebookId: '00000000-0000-4000-8000-000000000000' })).status).toBe(404);
   });
 
-  it('PATCH bumps the version only when something changes and keeps body_text in step', async () => {
+  const firstSection = async (sub: string, id: string) => (await call('get', `/notes/${id}`, sub)).body.note.sections[0] as { id: string; version: number };
+
+  it('PATCH bumps the note version only when something changes; text lives in sections', async () => {
     const n = await mk('n-3', { title: 'Federalism', doc: doc('Union and States share power') });
-    const same = await call('patch', `/notes/${n.id}`, 'n-3', { version: 1, title: 'Federalism', doc: doc('Union and States share power') });
+    const same = await call('patch', `/notes/${n.id}`, 'n-3', { version: 1, title: 'Federalism' });
     expect(same.status).toBe(200);
     expect(same.body.note.version).toBe(1);
-    const changed = await call('patch', `/notes/${n.id}`, 'n-3', { version: 1, doc: doc('Cooperative bargaining everywhere') });
+    const changed = await call('patch', `/notes/${n.id}`, 'n-3', { version: 1, title: 'Federalism 2' });
     expect(changed.body.note.version).toBe(2);
+    // the old single-body field is refused, not silently ignored
+    expect((await call('patch', `/notes/${n.id}`, 'n-3', { version: 2, doc: doc('x') })).status).toBe(400);
+    const s = await firstSection('n-3', n.id);
+    const saved = await call('patch', `/notes/${n.id}/sections/${s.id}`, 'n-3', { version: s.version, doc: doc('Cooperative bargaining everywhere') });
+    expect(saved.status).toBe(200);
+    expect(saved.body.section.version).toBe(2);
     expect(await listIds('n-3', '?q=bargaining')).toEqual([n.id]);
     expect(await listIds('n-3', '?q=Union')).toEqual([]);
-    const row = (await db.select().from(userNotes).where(eq(userNotes.id, n.id)))[0];
-    expect(row.bodyText).toBe('Cooperative bargaining everywhere');
+    expect((await call('get', '/notes', 'n-3')).body.notes[0].snippet).toBe('Cooperative bargaining everywhere');
+    // saving identical content does not bump the section version
+    const again = await call('patch', `/notes/${n.id}/sections/${s.id}`, 'n-3', { version: 2, doc: doc('Cooperative bargaining everywhere') });
+    expect(again.body.section.version).toBe(2);
   });
 
   it('two saves of the same version: one 200, one 409 carrying the current note', async () => {
@@ -147,12 +160,12 @@ describe('notes api', () => {
     expect(page2.body.nextCursor).toBeNull();
   });
 
-  it('search snippet uses markers and no HTML', async () => {
+  it('list search matches whole words and word starts across every section', async () => {
     const n = await mk('n-6', { title: 'Env', doc: doc('The Ramsar convention protects wetlands of international importance') });
-    const r = await call('get', '/notes?q=wetlands', 'n-6');
-    expect(r.body.notes[0].id).toBe(n.id);
-    expect(r.body.notes[0].snippet).toContain('<<wetlands>>');
-    expect(r.body.notes[0].snippet).not.toContain('<b>');
+    expect(await listIds('n-6', '?q=wetlands')).toEqual([n.id]);
+    expect(await listIds('n-6', '?q=wetl')).toEqual([n.id]);
+    expect(await listIds('n-6', '?q=wetland%20convention')).toEqual([n.id]);
+    expect(await listIds('n-6', '?q=tlands')).toEqual([]);
   });
 
   it('delete → trash → restore; permanent delete only from trash', async () => {
@@ -187,7 +200,9 @@ describe('notes api', () => {
     const d = await call('post', `/notes/${n.id}/duplicate`, 'n-9');
     expect(d.status).toBe(201);
     expect(d.body.note).toMatchObject({ title: 'Copy of Orig', tags: ['a'], version: 1 });
-    expect(d.body.note.doc).toEqual(doc('hello'));
+    expect(d.body.note.sections).toHaveLength(1);
+    expect(d.body.note.sections[0].doc).toEqual(doc('hello'));
+    expect(d.body.note.sections[0].id).not.toBe((await firstSection('n-9', n.id)).id);
   });
 
   it('bulk move / tag / delete work and a foreign id fails the whole call', async () => {
@@ -211,6 +226,7 @@ describe('notes api', () => {
 
   it('user B gets 404 on user A\'s note across every route', async () => {
     const n = await mk('iso-a', { title: 'Private', doc: doc('secret zebra') });
+    const sec = await firstSection('iso-a', n.id);
     const paths: [Parameters<typeof call>[0], string, object?][] = [
       ['get', `/notes/${n.id}`],
       ['patch', `/notes/${n.id}`, { version: 1, title: 'x' }],
@@ -218,12 +234,88 @@ describe('notes api', () => {
       ['post', `/notes/${n.id}/restore`],
       ['post', `/notes/${n.id}/duplicate`],
       ['delete', `/notes/${n.id}/permanent`],
+      ['post', `/notes/${n.id}/sections`, {}],
+      ['patch', `/notes/${n.id}/sections/${sec.id}`, { version: 1, title: 'x' }],
+      ['delete', `/notes/${n.id}/sections/${sec.id}`],
+      ['post', `/notes/${n.id}/sections/${sec.id}/restore`],
     ];
     for (const [m, p, b] of paths) expect([m, p, (await call(m, p, 'iso-b', b)).status]).toEqual([m, p, 404]);
     expect(await listIds('iso-b', '?q=zebra')).toEqual([]);
     expect(await listIds('iso-b')).toEqual([]);
     expect((await call('get', `/notes/${n.id}`, 'iso-a')).body.note.title).toBe('Private');
     expect((await call('get', '/notes/not-a-uuid', 'iso-a')).status).toBe(404);
+  });
+
+  it('adds, renames, orders, deletes and restores sections', async () => {
+    const n = await mk('sec-1', { title: 'Sections' });
+    const s1 = await firstSection('sec-1', n.id);
+    const a = (await call('post', `/notes/${n.id}/sections`, 'sec-1', { title: 'Causes' })).body.section;
+    const b = (await call('post', `/notes/${n.id}/sections`, 'sec-1', {})).body.section;
+    expect(b.title).toBe('Section 3');
+    const mid = (await call('post', `/notes/${n.id}/sections`, 'sec-1', { title: 'Middle', afterSectionId: s1.id })).body.section;
+    const order = async () => ((await call('get', `/notes/${n.id}`, 'sec-1')).body.note.sections as { id: string; position: number }[]).map((s) => s.id);
+    expect(await order()).toEqual([s1.id, mid.id, a.id, b.id]);
+    const renamed = await call('patch', `/notes/${n.id}/sections/${a.id}`, 'sec-1', { version: a.version, title: 'Causes and effects' });
+    expect(renamed.body.section).toMatchObject({ title: 'Causes and effects', version: 2 });
+    expect((await call('delete', `/notes/${n.id}/sections/${mid.id}`, 'sec-1')).status).toBe(204);
+    expect(await order()).toEqual([s1.id, a.id, b.id]);
+    expect((await call('get', `/notes/${n.id}`, 'sec-1')).body.note.sectionCount).toBe(3);
+    const back = await call('post', `/notes/${n.id}/sections/${mid.id}/restore`, 'sec-1');
+    expect(back.status).toBe(200);
+    expect(await order()).toEqual([s1.id, mid.id, a.id, b.id]);
+    // a live section cannot be "restored", and a deleted one cannot be edited
+    expect((await call('post', `/notes/${n.id}/sections/${mid.id}/restore`, 'sec-1')).status).toBe(404);
+    await call('delete', `/notes/${n.id}/sections/${mid.id}`, 'sec-1');
+    expect((await call('patch', `/notes/${n.id}/sections/${mid.id}`, 'sec-1', { version: 1, title: 'x' })).status).toBe(404);
+  });
+
+  it('keeps at least one section and at most 50', async () => {
+    const n = await mk('sec-2', {});
+    const only = await firstSection('sec-2', n.id);
+    const del = await call('delete', `/notes/${n.id}/sections/${only.id}`, 'sec-2');
+    expect(del.status).toBe(409);
+    expect(del.body.error.code).toBe('last_section');
+    for (let i = 1; i < 50; i++) expect((await call('post', `/notes/${n.id}/sections`, 'sec-2', {})).status).toBe(201);
+    const over = await call('post', `/notes/${n.id}/sections`, 'sec-2', {});
+    expect(over.status).toBe(409);
+    expect(over.body.error.code).toBe('limit_reached');
+  }, 90000);
+
+  it('two saves of one section version: one 200 and one 409 with the current section; other sections are unaffected', async () => {
+    const n = await mk('sec-3', {});
+    const s1 = await firstSection('sec-3', n.id);
+    const s2 = (await call('post', `/notes/${n.id}/sections`, 'sec-3', {})).body.section;
+    const [x, y] = await Promise.all([
+      call('patch', `/notes/${n.id}/sections/${s1.id}`, 'sec-3', { version: 1, doc: doc('from A') }),
+      call('patch', `/notes/${n.id}/sections/${s1.id}`, 'sec-3', { version: 1, doc: doc('from B') }),
+    ]);
+    expect([x.status, y.status].sort()).toEqual([200, 409]);
+    const loser = x.status === 409 ? x : y;
+    expect(loser.body.error.code).toBe('version_conflict');
+    expect(loser.body.error.current.version).toBe(2);
+    // editing section 2 at its own version is fine (no whole-note lock-out)
+    expect((await call('patch', `/notes/${n.id}/sections/${s2.id}`, 'sec-3', { version: 1, doc: doc('other section') })).status).toBe(200);
+  });
+
+  it('rejects an excerpt block the server does not know and a note over the size limit', async () => {
+    const n = await mk('sec-4', {});
+    const s = await firstSection('sec-4', n.id);
+    const fake = { type: 'doc', content: [{ type: 'sourceExcerpt', attrs: { sourceId: '00000000-0000-4000-8000-000000000000' } }] };
+    expect((await call('patch', `/notes/${n.id}/sections/${s.id}`, 'sec-4', { version: 1, doc: fake })).status).toBe(400);
+    expect((await call('post', '/notes', 'sec-4', { doc: fake })).status).toBe(400);
+  });
+
+  it('section topic and note topic decide the subject shown with a search piece', async () => {
+    const [topic] = await db.select().from(syllabusNodes).where(eq(syllabusNodes.level, 5));
+    const n = await mk('sec-5', { title: 'Topic note', syllabusNodeId: topic.id });
+    const full = (await call('get', `/notes/${n.id}`, 'sec-5')).body.note;
+    expect(full.topic).toMatchObject({ id: topic.id, title: topic.title });
+    expect(full.subject).toBeTruthy();
+    expect(await listIds('sec-5', `?topic=${topic.id}`)).toEqual([n.id]);
+    expect(await listIds('sec-5', `?subject=${full.subject.id}`)).toEqual([n.id]);
+    expect(await listIds('sec-5', `?topic=${full.subject.id}`)).toEqual([]);
+    const bad = await call('post', `/notes/${n.id}/sections`, 'sec-5', { syllabusNodeId: '00000000-0000-4000-8000-000000000000' });
+    expect(bad.status).toBe(400);
   });
 
   it('402 when notes.basic is disabled on the plan', async () => {

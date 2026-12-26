@@ -109,7 +109,7 @@ describe('runSeed', () => {
     expect(await runSeed(db, opts)).toEqual(expected);
     expect(await counts()).toEqual(before);
     expect(before['identity.profiles']).toBe(8);
-    expect(before['catalog.syllabus_nodes']).toBe(14);
+    expect(before['catalog.syllabus_nodes']).toBe(41);
   });
 
   it('creates users with roles linked to auth subjects', async () => {

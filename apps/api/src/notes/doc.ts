@@ -15,8 +15,21 @@ function textLength(n: NoteNode): number {
 
 const nodeSchema: z.ZodType<NoteNode, z.ZodTypeDef, unknown> = z.lazy(() =>
   z.union([
-    z.object({ type: z.literal('text'), text: z.string().max(MAX_DOC_CHARS), marks: z.array(markSchema).max(3).optional() }).strict(),
+    z
+      .object({
+        type: z.literal('text'),
+        text: z.string().max(MAX_DOC_CHARS),
+        marks: z.array(markSchema).max(3).optional(),
+      })
+      .strict(),
     z.object({ type: z.literal('hardBreak') }).strict(),
+    // A saved excerpt: read-only atom whose text and provenance live in `note_sources` (never trusted from the client).
+    z
+      .object({
+        type: z.literal('sourceExcerpt'),
+        attrs: z.object({ sourceId: z.string().uuid() }).strict(),
+      })
+      .strict(),
     z
       .object({
         type: z.enum(BLOCK_TYPES),
@@ -45,7 +58,10 @@ export const noteDocSchema: z.ZodType<NoteDoc, z.ZodTypeDef, unknown> = z
   .refine((d) => d.content.reduce((s, n) => s + textLength(n), 0) <= MAX_DOC_CHARS, 'Note is too long')
   .refine((d) => d.content.every((n) => depth(n) <= MAX_DEPTH), 'Note is nested too deeply');
 
-export const emptyDoc = (): NoteDoc => ({ type: 'doc', content: [{ type: 'paragraph' }] });
+export const emptyDoc = (): NoteDoc => ({
+  type: 'doc',
+  content: [{ type: 'paragraph' }],
+});
 
 const BLOCKS = new Set<string>(BLOCK_TYPES);
 
@@ -67,4 +83,55 @@ export function docToText(doc: NoteDoc): string {
   };
   doc.content.forEach((n) => walk(n, []));
   return lines.join('\n');
+}
+
+/** Ids of the saved excerpts a doc contains, in order. */
+export function excerptIds(doc: NoteDoc): string[] {
+  const ids: string[] = [];
+  const walk = (n: NoteNode): void => {
+    if (n.type === 'sourceExcerpt' && typeof n.attrs?.sourceId === 'string') ids.push(n.attrs.sourceId);
+    (n.content ?? []).forEach(walk);
+  };
+  doc.content.forEach(walk);
+  return ids;
+}
+
+const isEmptyParagraph = (n: NoteNode | undefined): boolean =>
+  n?.type === 'paragraph' && !(n.content ?? []).some((c) => (c.text ?? '') !== '' || c.type !== 'text');
+
+/** Appends nodes to the end of a doc, keeping one empty paragraph after them so the user can keep typing. */
+export function appendNodes(doc: NoteDoc, nodes: NoteNode[]): NoteDoc {
+  const content = [...doc.content];
+  while (isEmptyParagraph(content[content.length - 1])) content.pop();
+  return {
+    type: 'doc',
+    content: [...content, ...nodes, { type: 'paragraph' }],
+  };
+}
+
+/** Removes every excerpt block that points at `sourceId`. */
+export function removeExcerpt(doc: NoteDoc, sourceId: string): NoteDoc {
+  const keep = (n: NoteNode): boolean => !(n.type === 'sourceExcerpt' && n.attrs?.sourceId === sourceId);
+  const walk = (n: NoteNode): NoteNode => (n.content ? { ...n, content: n.content.filter(keep).map(walk) } : n);
+  const content = doc.content.filter(keep).map(walk);
+  return {
+    type: 'doc',
+    content: content.length ? content : [{ type: 'paragraph' }],
+  };
+}
+
+/** Copy of a doc with every excerpt's sourceId replaced via `map` (used when duplicating a note). */
+export function remapExcerpts(doc: NoteDoc, map: Map<string, string>): NoteDoc {
+  const walk = (n: NoteNode): NoteNode => {
+    if (n.type === 'sourceExcerpt' && typeof n.attrs?.sourceId === 'string')
+      return {
+        ...n,
+        attrs: {
+          ...n.attrs,
+          sourceId: map.get(n.attrs.sourceId) ?? n.attrs.sourceId,
+        },
+      };
+    return n.content ? { ...n, content: n.content.map(walk) } : n;
+  };
+  return { type: 'doc', content: doc.content.map(walk) };
 }

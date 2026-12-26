@@ -10,6 +10,7 @@ import type { UserView } from '../identity/users.service';
 import { noteDocSchema } from './doc';
 import { NotebooksService } from './notebooks.service';
 import { NotesService } from './notes.service';
+import { SectionsService } from './sections.service';
 
 const uuid = z.string().uuid();
 const tag = z.string().trim().min(1).max(30);
@@ -24,28 +25,56 @@ const createSchema = z.object({
   tags: tags.optional(),
   doc: noteDocSchema.optional(),
 });
-const patchSchema = z.object({
-  version: z.number().int().min(1),
-  title: title.optional(),
-  doc: noteDocSchema.optional(),
-  tags: tags.optional(),
-  notebookId: uuid.optional(),
+// Strict: a client still sending `doc` here must be told, not silently ignored (bodies live in sections now).
+const patchSchema = z
+  .object({
+    version: z.number().int().min(1),
+    title: title.optional(),
+    tags: tags.optional(),
+    notebookId: uuid.optional(),
+    syllabusNodeId: uuid.nullable().optional(),
+    pinned: z.boolean().optional(),
+  })
+  .strict();
+const sectionTitle = z.string().trim().min(1).max(120);
+const newSectionSchema = z.object({
+  title: sectionTitle.optional(),
   syllabusNodeId: uuid.nullable().optional(),
-  pinned: z.boolean().optional(),
+  afterSectionId: uuid.optional(),
 });
+const sectionPatchSchema = z
+  .object({
+    version: z.number().int().min(1),
+    title: sectionTitle.optional(),
+    doc: noteDocSchema.optional(),
+    syllabusNodeId: uuid.nullable().optional(),
+  })
+  .strict();
 const listSchema = z.object({
   notebook: uuid.optional(),
   subject: uuid.optional(),
+  topic: uuid.optional(),
   tag: tag.optional(),
   q: z.string().trim().max(100).optional(),
   sort: z.enum(['updated', 'created', 'title']).optional(),
   deleted: z.enum(['true', 'false']).optional(),
-  cursor: z.string().regex(/^\d{1,6}$/).optional(),
+  cursor: z
+    .string()
+    .regex(/^\d{1,6}$/)
+    .optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 const bulkSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('move'), ids: z.array(uuid).min(1).max(50), notebookId: uuid }),
-  z.object({ action: z.literal('tag'), ids: z.array(uuid).min(1).max(50), tag }),
+  z.object({
+    action: z.literal('move'),
+    ids: z.array(uuid).min(1).max(50),
+    notebookId: uuid,
+  }),
+  z.object({
+    action: z.literal('tag'),
+    ids: z.array(uuid).min(1).max(50),
+    tag,
+  }),
   z.object({ action: z.literal('delete'), ids: z.array(uuid).min(1).max(50) }),
 ]);
 
@@ -75,7 +104,9 @@ export class NotebooksController {
   @Patch(':id')
   async rename(@CurrentUser() user: UserView, @Param('id') nid: string, @Body() body: unknown) {
     const { name } = parse(z.object({ name: notebookName }), body);
-    return { notebook: await this.books.rename(user.id, id(nid, 'Notebook'), name) };
+    return {
+      notebook: await this.books.rename(user.id, id(nid, 'Notebook'), name),
+    };
   }
 
   @Delete(':id')
@@ -88,13 +119,18 @@ export class NotebooksController {
 @Controller('notes')
 @UseGuards(AuthGuard)
 export class NotesController {
-  constructor(private readonly notes: NotesService) {}
+  constructor(
+    private readonly notes: NotesService,
+    private readonly sections: SectionsService,
+  ) {}
 
   @Post()
   @UseGuards(EntitlementGuard)
   @RequiresEntitlement('notes.basic')
   async create(@CurrentUser() user: UserView, @Body() body: unknown) {
-    return { note: await this.notes.create(user.id, parse(createSchema, body)) };
+    return {
+      note: await this.notes.create(user.id, parse(createSchema, body)),
+    };
   }
 
   @Get()
@@ -104,6 +140,7 @@ export class NotesController {
     const { notes, nextOffset } = await this.notes.list(user.id, {
       notebook: p.notebook,
       subject: p.subject,
+      topic: p.topic,
       tag: p.tag,
       q: p.q || undefined,
       sort: p.sort,
@@ -111,14 +148,22 @@ export class NotesController {
       offset,
       limit: p.limit,
     });
-    return { notes, nextCursor: nextOffset === null ? null : String(nextOffset) };
+    return {
+      notes,
+      nextCursor: nextOffset === null ? null : String(nextOffset),
+    };
   }
 
   // Declared before ':id' so "bulk" is never read as an id.
   @Post('bulk')
   async bulk(@CurrentUser() user: UserView, @Body() body: unknown) {
     const b = parse(bulkSchema, body);
-    const action = b.action === 'move' ? ({ type: 'move', notebookId: b.notebookId } as const) : b.action === 'tag' ? ({ type: 'tag', tag: b.tag } as const) : ({ type: 'delete' } as const);
+    const action =
+      b.action === 'move'
+        ? ({ type: 'move', notebookId: b.notebookId } as const)
+        : b.action === 'tag'
+          ? ({ type: 'tag', tag: b.tag } as const)
+          : ({ type: 'delete' } as const);
     return { updated: await this.notes.bulk(user.id, b.ids, action) };
   }
 
@@ -129,7 +174,9 @@ export class NotesController {
 
   @Patch(':id')
   async patch(@CurrentUser() user: UserView, @Param('id') nid: string, @Body() body: unknown) {
-    return { note: await this.notes.update(user.id, id(nid, 'Note'), parse(patchSchema, body)) };
+    return {
+      note: await this.notes.update(user.id, id(nid, 'Note'), parse(patchSchema, body)),
+    };
   }
 
   @Delete(':id')
@@ -153,5 +200,35 @@ export class NotesController {
   @Post(':id/duplicate')
   async duplicate(@CurrentUser() user: UserView, @Param('id') nid: string) {
     return { note: await this.notes.duplicate(user.id, id(nid, 'Note')) };
+  }
+
+  @Post(':id/sections')
+  @UseGuards(EntitlementGuard)
+  @RequiresEntitlement('notes.basic')
+  async addSection(@CurrentUser() user: UserView, @Param('id') nid: string, @Body() body: unknown) {
+    return {
+      section: await this.sections.add(user.id, id(nid, 'Note'), parse(newSectionSchema, body)),
+    };
+  }
+
+  @Patch(':id/sections/:sectionId')
+  async patchSection(@CurrentUser() user: UserView, @Param('id') nid: string, @Param('sectionId') sid: string, @Body() body: unknown) {
+    return {
+      section: await this.sections.update(user.id, id(nid, 'Note'), id(sid, 'Section'), parse(sectionPatchSchema, body)),
+    };
+  }
+
+  @Delete(':id/sections/:sectionId')
+  @HttpCode(204)
+  async removeSection(@CurrentUser() user: UserView, @Param('id') nid: string, @Param('sectionId') sid: string): Promise<void> {
+    await this.sections.remove(user.id, id(nid, 'Note'), id(sid, 'Section'));
+  }
+
+  @Post(':id/sections/:sectionId/restore')
+  @HttpCode(200)
+  async restoreSection(@CurrentUser() user: UserView, @Param('id') nid: string, @Param('sectionId') sid: string) {
+    return {
+      section: await this.sections.restore(user.id, id(nid, 'Note'), id(sid, 'Section')),
+    };
   }
 }
