@@ -154,7 +154,13 @@ export class NotesController {
     };
   }
 
-  // Declared before ':id' so "bulk" is never read as an id.
+  // Declared before ':id' so "topics" and "bulk" are never read as an id.
+  @Get('topics')
+  async topics(@Query() query: unknown) {
+    const p = parse(z.object({ q: z.string().trim().max(100).optional(), subject: uuid.optional() }), query);
+    return { topics: await this.notes.topics(p.q, p.subject) };
+  }
+
   @Post('bulk')
   async bulk(@CurrentUser() user: UserView, @Body() body: unknown) {
     const b = parse(bulkSchema, body);
@@ -209,6 +215,13 @@ export class NotesController {
     return {
       section: await this.sections.add(user.id, id(nid, 'Note'), parse(newSectionSchema, body)),
     };
+  }
+
+  // Declared before ':sectionId' so "order" is never read as a section id.
+  @Patch(':id/sections/order')
+  async reorderSections(@CurrentUser() user: UserView, @Param('id') nid: string, @Body() body: unknown) {
+    const { order } = parse(z.object({ order: z.array(uuid).min(1).max(50) }), body);
+    return { sections: await this.sections.reorder(user.id, id(nid, 'Note'), order) };
   }
 
   @Patch(':id/sections/:sectionId')

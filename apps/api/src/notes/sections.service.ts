@@ -171,6 +171,25 @@ export class SectionsService {
     });
   }
 
+  /** Puts the live sections in the given order. `ids` must be exactly the note's live sections. */
+  async reorder(userId: string, noteId: string, ids: string[]): Promise<SectionView[]> {
+    return this.db.transaction(async (tx) => {
+      const t = tx as unknown as Db;
+      await this.lockNote(t, userId, noteId);
+      const live = await t
+        .select({ id: noteSections.id })
+        .from(noteSections)
+        .where(and(eq(noteSections.noteId, noteId), isNull(noteSections.deletedAt)));
+      const liveIds = new Set(live.map((s) => s.id));
+      if (new Set(ids).size !== ids.length || ids.length !== liveIds.size || ids.some((i) => !liveIds.has(i))) {
+        throw new AppError(409, 'conflict', 'The sections changed elsewhere. Reload the note and try again.');
+      }
+      for (const [position, id] of ids.entries()) await t.update(noteSections).set({ position }).where(eq(noteSections.id, id));
+      await refreshNoteCache(t, noteId, true);
+      return loadSectionViews(t, noteId);
+    });
+  }
+
   /** Soft delete (the web offers Undo). A note always keeps at least one section. */
   async remove(userId: string, noteId: string, sectionId: string): Promise<void> {
     await this.db.transaction(async (tx) => {

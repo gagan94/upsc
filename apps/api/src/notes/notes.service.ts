@@ -6,6 +6,7 @@ import { newId } from '../db/ids';
 import { syllabusNodes } from '../db/schema';
 import { notebooks, noteSections, noteSources, userNotes, type NoteDoc } from '../db/schema/notes';
 import { docToText, emptyDoc, excerptIds, remapExcerpts } from './doc';
+import { subjectsOfNodes } from '../catalog/syllabus';
 import { NotebooksService } from './notebooks.service';
 import { refreshNoteCache } from './note-cache';
 import { loadSectionViews, resolveTopics, type SectionView, type TopicRef } from './note-views';
@@ -204,6 +205,44 @@ export class NotesService {
       })),
       nextOffset: rows.length > q.limit ? offset + q.limit : null,
     };
+  }
+
+  /** Syllabus topics a note or section can be filed under, with their unit and subject. `subject` is a subject's syllabus node id. */
+  async topics(
+    q?: string,
+    subject?: string,
+  ): Promise<{ id: string; title: string; unit: { id: string; title: string } | null; subject: { id: string; title: string } | null }[]> {
+    const where: SQL[] = [eq(syllabusNodes.level, 5), inArray(syllabusNodes.status, ['published', 'sample'])];
+    const text = q?.trim();
+    if (text) where.push(sql`${syllabusNodes.title} ilike ${`%${text.replace(/[%_\\]/g, '\\$&')}%`}`);
+    if (subject) {
+      const [s] = await this.db.select({ path: syllabusNodes.path }).from(syllabusNodes).where(eq(syllabusNodes.id, subject));
+      if (!s) return [];
+      where.push(sql`${syllabusNodes.path} like ${`${s.path}/%`}`);
+    }
+    const nodes = await this.db
+      .select()
+      .from(syllabusNodes)
+      .where(and(...where))
+      .orderBy(asc(syllabusNodes.path), asc(syllabusNodes.order))
+      .limit(60);
+    const parents = await this.db
+      .select({ id: syllabusNodes.id, title: syllabusNodes.title })
+      .from(syllabusNodes)
+      .where(
+        inArray(
+          syllabusNodes.id,
+          nodes.map((n) => n.parentId).filter((x): x is string => !!x),
+        ),
+      );
+    const subjects = await subjectsOfNodes(
+      this.db,
+      nodes.map((n) => n.id),
+    );
+    return nodes.map((n) => {
+      const s = subjects.get(n.id);
+      return { id: n.id, title: n.title, unit: parents.find((p) => p.id === n.parentId) ?? null, subject: s ? { id: s.syllabusNodeId, title: s.title } : null };
+    });
   }
 
   /** Changes the note's own details. Section text is edited through the section routes. */

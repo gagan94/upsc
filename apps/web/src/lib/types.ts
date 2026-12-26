@@ -621,22 +621,82 @@ export interface Notebook {
   syllabusNodeId: string | null;
   noteCount: number;
 }
+export interface NodeRef {
+  id: string;
+  title: string;
+}
+/** A syllabus topic with its subject (`subject.id` is the subject's syllabus node id). */
+export interface TopicRef extends NodeRef {
+  subject: NodeRef | null;
+}
+export interface TopicOption extends NodeRef {
+  unit: NodeRef | null;
+  subject: NodeRef | null;
+}
 export interface NoteCard {
   id: string;
   title: string;
   notebook: { id: string; name: string };
   syllabusNodeId: string | null;
+  topic: TopicRef | null;
+  subject: NodeRef | null;
   tags: string[];
   /** Plain text; matched words are wrapped in `<<` and `>>` (never HTML). */
   snippet: string;
+  sectionCount: number;
+  sourceCount: number;
   pinned: boolean;
   updatedAt: string;
   deletedAt: string | null;
 }
-export interface NoteDetail extends Omit<NoteCard, "snippet"> {
+/** A passage saved from a lesson into a note section. */
+export interface SourceExcerpt {
+  id: string;
+  sectionId: string;
+  sourceType: "lesson";
+  sourceId: string;
+  quote: string;
+  anchor: { blockId: string; start: number; end: number };
+  status: "ok" | "changed" | "unavailable";
+  lessonTitle: string;
+  moduleTitle: string | null;
+  subject: NodeRef | null;
+  topic: NodeRef | null;
+  lessonSection: { index: number | null; heading: string | null };
+  capturedAt: string;
+}
+export interface NoteSection {
+  id: string;
+  noteId: string;
+  title: string;
+  position: number;
   doc: NoteDoc;
   version: number;
+  syllabusNodeId: string | null;
+  topic: TopicRef | null;
+  updatedAt: string;
+  excerpts: SourceExcerpt[];
+}
+export interface NoteDetail extends Omit<NoteCard, "snippet"> {
+  /** Version of the note's own details; each section has its own version. */
+  version: number;
   createdAt: string;
+  sections: NoteSection[];
+}
+/** Where a piece of text comes from: subject, topic, lesson section, and where it sits in the user's notes. */
+export interface Breadcrumb {
+  subject: NodeRef | null;
+  topic: NodeRef | null;
+  lesson: { id: string; title: string; sectionHeading: string | null; sectionIndex: number | null } | null;
+  note: NodeRef | null;
+  section: NodeRef | null;
+}
+export interface SearchHit {
+  id: string;
+  kind: "note_title" | "section_title" | "section_text" | "excerpt" | "lesson_text";
+  snippet: string;
+  href: string;
+  breadcrumb: Breadcrumb;
 }
 export interface SearchResult {
   type: "note" | "lesson" | "question";
@@ -647,10 +707,19 @@ export interface SearchResult {
   href: string;
   locked?: boolean;
   isSample?: boolean;
+  /** Up to 3 best pieces of this note or lesson. */
+  hits?: SearchHit[];
+  breadcrumb?: Breadcrumb;
+}
+export interface SubjectCount extends NodeRef {
+  notes: number;
+  lessons: number;
+  count: number;
 }
 export interface SearchResponse {
   results: SearchResult[];
   counts: { notes: number; lessons: number; questions: number };
+  subjects: SubjectCount[];
   nextCursor: string | null;
   suggestions: string[];
 }

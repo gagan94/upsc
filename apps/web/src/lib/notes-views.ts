@@ -8,6 +8,8 @@ export function isNoteSort(v: string | undefined): v is NoteSort {
 
 export interface NotesQuery {
   notebook?: string;
+  subject?: string;
+  topic?: string;
   tag?: string;
   q?: string;
   sort?: NoteSort;
@@ -19,6 +21,8 @@ export interface NotesQuery {
 export function notesQueryString(p: NotesQuery): string {
   const sp = new URLSearchParams();
   if (p.notebook) sp.set("notebook", p.notebook);
+  if (p.subject) sp.set("subject", p.subject);
+  if (p.topic) sp.set("topic", p.topic);
   if (p.tag) sp.set("tag", p.tag);
   if (p.q) sp.set("q", p.q);
   if (p.sort && p.sort !== "updated") sp.set("sort", p.sort);
@@ -53,4 +57,39 @@ export function formatUpdated(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+}
+
+import type { Breadcrumb, NodeRef, SourceExcerpt } from "./types";
+
+/** "Subject › Topic" (whatever is known), or "" when neither is. */
+export function topicPath(subject: NodeRef | null | undefined, topic: NodeRef | null | undefined): string {
+  return [subject?.title, topic?.title].filter(Boolean).join(" › ");
+}
+
+/** "Section 2: Compare and connect", "Section 2" or the heading alone; "" when the lesson section is unknown. */
+export function lessonSectionLabel(index: number | null | undefined, heading: string | null | undefined): string {
+  if (index != null) return heading ? `Section ${index + 1}: ${heading}` : `Section ${index + 1}`;
+  return heading ?? "";
+}
+
+/** Where a saved excerpt came from: "Indian Polity › Historical Background · The Company Rule · Section 2: Compare and connect". */
+export function excerptLine(x: Pick<SourceExcerpt, "subject" | "topic" | "lessonTitle" | "lessonSection">): string {
+  return [topicPath(x.subject, x.topic), x.lessonTitle, lessonSectionLabel(x.lessonSection.index, x.lessonSection.heading)].filter(Boolean).join(" · ");
+}
+
+/**
+ * Where a search hit lives, most general first: "Indian Polity › Historical Background · The Company Rule · Section 2: Reforms"
+ * for lesson text and saved excerpts. The note and section it sits in are shown separately.
+ */
+export function breadcrumbLine(b: Breadcrumb): string {
+  const l = b.lesson;
+  return [topicPath(b.subject, b.topic), l?.title, l ? lessonSectionLabel(l.sectionIndex, l.sectionHeading) : ""].filter(Boolean).join(" · ");
+}
+
+import type { NoteDoc } from "./types";
+
+/** A copy of a doc without saved-excerpt blocks (those belong to one section on the server and cannot be copied by hand). */
+export function stripExcerpts(doc: NoteDoc): NoteDoc {
+  const content = doc.content.filter((n) => n.type !== "sourceExcerpt");
+  return { type: "doc", content: content.length ? content : [{ type: "paragraph" }] };
 }

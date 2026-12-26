@@ -281,6 +281,32 @@ describe('notes api', () => {
     expect((await call('patch', `/notes/${n.id}/sections/${mid.id}`, 'sec-1', { version: 1, title: 'x' })).status).toBe(404);
   });
 
+  it('reorders sections, and refuses an order that is not exactly the live sections', async () => {
+    const n = await mk('sec-6', {});
+    const s1 = await firstSection('sec-6', n.id);
+    const s2 = (await call('post', `/notes/${n.id}/sections`, 'sec-6', { title: 'B' })).body.section;
+    const s3 = (await call('post', `/notes/${n.id}/sections`, 'sec-6', { title: 'C' })).body.section;
+    const r = await call('patch', `/notes/${n.id}/sections/order`, 'sec-6', { order: [s3.id, s1.id, s2.id] });
+    expect(r.status).toBe(200);
+    expect(r.body.sections.map((s: { id: string; position: number }) => [s.id, s.position])).toEqual([
+      [s3.id, 0],
+      [s1.id, 1],
+      [s2.id, 2],
+    ]);
+    expect(((await call('get', `/notes/${n.id}`, 'sec-6')).body.note.sections as { id: string }[]).map((s) => s.id)).toEqual([s3.id, s1.id, s2.id]);
+    // section versions are untouched, so an open editor keeps saving
+    expect(r.body.sections.every((s: { version: number }) => s.version === 1)).toBe(true);
+    for (const order of [
+      [s1.id, s2.id],
+      [s1.id, s2.id, s3.id, s3.id],
+      [s1.id, s2.id, '00000000-0000-4000-8000-000000000000'],
+    ]) {
+      expect((await call('patch', `/notes/${n.id}/sections/order`, 'sec-6', { order })).status).toBe(409);
+    }
+    expect((await call('patch', `/notes/${n.id}/sections/order`, 'sec-6', { order: ['x'] })).status).toBe(400);
+    expect((await call('patch', `/notes/${n.id}/sections/order`, 'sec-7', { order: [s3.id, s1.id, s2.id] })).status).toBe(404);
+  });
+
   it('keeps at least one section and at most 50', async () => {
     const n = await mk('sec-2', {});
     const only = await firstSection('sec-2', n.id);
@@ -328,6 +354,30 @@ describe('notes api', () => {
     expect(await listIds('sec-5', `?topic=${full.subject.id}`)).toEqual([]);
     const bad = await call('post', `/notes/${n.id}/sections`, 'sec-5', { syllabusNodeId: '00000000-0000-4000-8000-000000000000' });
     expect(bad.status).toBe(400);
+  });
+
+  it('lists topics a note can be filed under, searchable and limited to a subject', async () => {
+    expect((await call('get', '/notes/topics')).status).toBe(401);
+    const all = (await call('get', '/notes/topics', 'tp-1')).body.topics as {
+      id: string;
+      title: string;
+      unit: { title: string } | null;
+      subject: { id: string; title: string } | null;
+    }[];
+    expect(all.length).toBeGreaterThan(5);
+    for (const t of all) {
+      expect(t.unit).toBeTruthy();
+      expect(t.subject).toBeTruthy();
+    }
+    const word = all[0].title.split(' ')[0].toLowerCase();
+    const found = (await call('get', `/notes/topics?q=${encodeURIComponent(word)}`, 'tp-1')).body.topics as { title: string }[];
+    expect(found.length).toBeGreaterThan(0);
+    for (const t of found) expect(t.title.toLowerCase()).toContain(word);
+    const inSubject = (await call('get', `/notes/topics?subject=${all[0].subject!.id}`, 'tp-1')).body.topics as { subject: { id: string } }[];
+    expect(inSubject.length).toBeGreaterThan(0);
+    for (const t of inSubject) expect(t.subject.id).toBe(all[0].subject!.id);
+    expect((await call('get', '/notes/topics?subject=00000000-0000-4000-8000-000000000000', 'tp-1')).body.topics).toEqual([]);
+    expect((await call('get', '/notes/topics?subject=nope', 'tp-1')).status).toBe(400);
   });
 
   it('402 when notes.basic is disabled on the plan', async () => {

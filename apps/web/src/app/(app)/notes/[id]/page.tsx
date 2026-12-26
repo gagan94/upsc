@@ -8,8 +8,9 @@ import type { NoteDetail, Notebook } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function NotePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function NotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ section?: string; source?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   let missing = false;
   const data = await loadOrNull(async () => {
     try {
@@ -28,5 +29,5 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
   });
   if (missing) notFound();
   if (data === null) return <ErrorPanel embedded title="We couldn't load this note" />;
-  return <NoteEditor key={data.note.id} note={data.note} notebooks={data.notebooks} />;
+  return <NoteEditor key={data.note.id} note={data.note} notebooks={data.notebooks} focusSectionId={sp.section ?? null} focusSourceId={sp.source ?? null} />;
 }

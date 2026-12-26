@@ -3,7 +3,9 @@
 import Highlight from "@tiptap/extension-highlight";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import type { NoteDoc } from "@/lib/types";
+import { useRef } from "react";
+import { SourceExcerptNode } from "@/components/notes/SourceExcerptNode";
+import type { NoteDoc, SourceExcerpt } from "@/lib/types";
 
 type ToolKey = "heading" | "bulletList" | "orderedList" | "blockquote" | "bold" | "italic" | "highlight";
 
@@ -35,7 +37,7 @@ const EXTENSIONS = [
 ];
 
 const EDITOR_CLASS =
-  "min-h-[16rem] rounded-control border border-border bg-surface p-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-primary [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-4 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_mark]:bg-primary/20";
+  "min-h-[9rem] rounded-control border border-border bg-surface p-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-primary [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-4 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_mark]:bg-primary/20";
 
 function Toolbar({ editor }: { editor: Editor }) {
   const active = useEditorState({
@@ -68,12 +70,38 @@ function Toolbar({ editor }: { editor: Editor }) {
 }
 
 /** Tiptap rich-text editor with the note toolbar. `initialDoc` is read once; remount (key) to load another doc. */
-export function RichTextArea({ initialDoc, onChange, onBlur }: { initialDoc: NoteDoc; onChange: (doc: NoteDoc) => void; onBlur?: () => void }) {
+export function RichTextArea({
+  initialDoc,
+  onChange,
+  onBlur,
+  excerpts = [],
+  highlightedExcerptId = null,
+  onReviewExcerpt,
+  label = "Note body",
+}: {
+  initialDoc: NoteDoc;
+  onChange: (doc: NoteDoc) => void;
+  onBlur?: () => void;
+  /** Saved excerpts of this section, shown for the `sourceExcerpt` blocks in the doc. */
+  excerpts?: SourceExcerpt[];
+  highlightedExcerptId?: string | null;
+  onReviewExcerpt?: (sourceId: string) => void;
+  label?: string;
+}) {
+  const live = useRef({ excerpts, highlightedExcerptId, onReviewExcerpt });
+  live.current = { excerpts, highlightedExcerptId, onReviewExcerpt };
   const editor = useEditor({
-    extensions: EXTENSIONS,
+    extensions: [
+      ...EXTENSIONS,
+      SourceExcerptNode.configure({
+        getExcerpt: (id) => live.current.excerpts.find((x) => x.id === id),
+        highlightedId: () => live.current.highlightedExcerptId,
+        onReview: (id) => live.current.onReviewExcerpt?.(id),
+      }),
+    ],
     content: initialDoc,
     immediatelyRender: false,
-    editorProps: { attributes: { role: "textbox", "aria-multiline": "true", "aria-label": "Note body", class: EDITOR_CLASS } },
+    editorProps: { attributes: { role: "textbox", "aria-multiline": "true", "aria-label": label, class: EDITOR_CLASS } },
     onUpdate: ({ editor: e }) => onChange(e.getJSON() as NoteDoc),
     onBlur: () => onBlur?.(),
   });
