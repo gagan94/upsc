@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { HighlightedSnippet } from "@/components/notes/HighlightedSnippet";
 import { apiFetch } from "@/lib/api";
+import { breadcrumbLine } from "@/lib/notes-views";
 import {
   MIN_QUERY,
   TYPE_LABEL,
@@ -102,7 +103,7 @@ export function SearchPalette({
       setActive((a) => (a <= 0 ? results.length - 1 : a - 1));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (active >= 0 && results[active]) go(results[active].href);
+      if (active >= 0 && results[active]) go(results[active].hits?.[0]?.href ?? results[active].href);
       else if (term) seeAll();
     }
   }
@@ -167,7 +168,7 @@ export function SearchPalette({
               role="option"
               aria-selected={i === active}
               onMouseMove={() => setActive(i)}
-              onClick={() => go(r.href)}
+              onClick={() => go(r.hits?.[0]?.href ?? r.href)}
               className={`cursor-pointer rounded-control px-3 py-2 ${i === active ? "bg-bg" : ""}`}
             >
               <div className="flex items-center gap-2">
@@ -178,11 +179,15 @@ export function SearchPalette({
                   {r.title}
                 </span>
               </div>
-              {r.snippet ? (
-                <HighlightedSnippet
-                  snippet={r.snippet}
-                  className="mt-0.5 text-xs text-muted"
-                />
+              {r.hits?.[0] ? (
+                <>
+                  {breadcrumbLine(r.hits[0].breadcrumb) ? (
+                    <p className="mt-0.5 text-[11px] font-semibold text-muted">{breadcrumbLine(r.hits[0].breadcrumb)}</p>
+                  ) : null}
+                  <HighlightedSnippet snippet={r.hits[0].snippet} className="mt-0.5 text-xs text-muted" />
+                </>
+              ) : r.snippet ? (
+                <HighlightedSnippet snippet={r.snippet} className="mt-0.5 text-xs text-muted" />
               ) : null}
             </li>
           ))}

@@ -15,7 +15,7 @@ import {
   usableQuery,
   type SearchType,
 } from "@/lib/search-format";
-import type { SearchResponse, SearchResult } from "@/lib/types";
+import type { SearchResponse, SearchResult, SubjectCount } from "@/lib/types";
 import { EmptySearch } from "./EmptySearch";
 import { ResultRow } from "./ResultRow";
 
@@ -24,16 +24,20 @@ const PREFIX = "search";
 export function SearchResults({
   initialQuery,
   initialType,
+  initialSubject,
   onAskAi,
 }: {
   initialQuery: string;
   initialType: SearchType;
+  initialSubject?: string;
   onAskAi: (q: string) => void;
 }) {
   const router = useRouter();
   const [input, setInput] = useState(initialQuery);
   const [query, setQuery] = useState(usableQuery(initialQuery));
   const [type, setType] = useState<SearchType>(initialType);
+  const [subject, setSubject] = useState<string | undefined>(initialSubject);
+  const [subjects, setSubjects] = useState<SubjectCount[]>([]);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [counts, setCounts] = useState<SearchResponse["counts"] | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -53,11 +57,13 @@ export function SearchResults({
     const mine = ++seq.current;
     setLoading(true);
     setError(null);
-    apiFetch<SearchResponse>(searchApiPath(query, type))
+    apiFetch<SearchResponse>(searchApiPath(query, type, undefined, { subject }))
       .then((r) => {
         if (mine !== seq.current) return;
         setResults(r.results);
         setCounts(r.counts);
+        // Keep the full subject list while one is chosen, so the chips stay available to switch.
+        setSubjects((cur) => (subject && cur.length ? cur : (r.subjects ?? [])));
         setSuggestions(r.suggestions);
         setCursor(r.nextCursor);
         setDone(true);
@@ -75,20 +81,23 @@ export function SearchResults({
       .finally(() => {
         if (mine === seq.current) setLoading(false);
       });
-  }, [query, type]);
+  }, [query, type, subject]);
 
-  function run(q: string, t: SearchType = type) {
+  function run(q: string, t: SearchType = type, s: string | null = subject ?? null) {
+    const changedQuery = usableQuery(q) !== query;
     setInput(q);
     setQuery(usableQuery(q));
     setType(t);
-    router.replace(searchPagePath(q.trim(), t));
+    setSubject(s ?? undefined);
+    if (changedQuery) setSubjects([]);
+    router.replace(searchPagePath(q.trim(), t, { subject: s ?? undefined }));
   }
 
   async function more() {
     if (!cursor) return;
     try {
       const r = await apiFetch<SearchResponse>(
-        searchApiPath(query, type, cursor),
+        searchApiPath(query, type, cursor, { subject }),
       );
       setResults((cur) => [...cur, ...r.results]);
       setCursor(r.nextCursor);
@@ -144,6 +153,29 @@ export function SearchResults({
           </button>
         ))}
       </div>
+      {subjects.length > 0 && type !== "questions" ? (
+        <div role="group" aria-label="Filter by subject" className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-pressed={!subject}
+            onClick={() => run(input, type, null)}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${!subject ? "border-primary bg-primary text-primary-text" : "border-border bg-surface text-text"}`}
+          >
+            All subjects
+          </button>
+          {subjects.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={subject === s.id}
+              onClick={() => run(input, type, s.id)}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${subject === s.id ? "border-primary bg-primary text-primary-text" : "border-border bg-surface text-text"}`}
+            >
+              {s.title} ({s.count})
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div
         role="tabpanel"
         id={tabPanelId(PREFIX, type)}

@@ -7,15 +7,18 @@ import { SearchResults } from "./SearchResults";
 export function SearchPageClient({
   initialQuery,
   initialType,
+  initialSubject,
 }: {
   initialQuery: string;
   initialType: SearchType;
+  initialSubject?: string;
 }) {
   const openAskAi = useOpenAskAi();
   return (
     <SearchResults
       initialQuery={initialQuery}
       initialType={initialType}
+      initialSubject={initialSubject}
       onAskAi={openAskAi}
     />
   );

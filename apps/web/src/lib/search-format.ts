@@ -30,15 +30,24 @@ export function searchApiPath(
   q: string,
   type: SearchType,
   cursor?: string,
+  scope: { subject?: string; topic?: string } = {},
 ): string {
   const sp = new URLSearchParams({ q, type });
+  if (scope.subject) sp.set("subject", scope.subject);
+  if (scope.topic) sp.set("topic", scope.topic);
   if (cursor) sp.set("cursor", cursor);
   return `/search?${sp.toString()}`;
 }
 
-export function searchPagePath(q: string, type: SearchType = "all"): string {
+export function searchPagePath(
+  q: string,
+  type: SearchType = "all",
+  scope: { subject?: string; topic?: string } = {},
+): string {
   const sp = new URLSearchParams({ q });
   if (type !== "all") sp.set("type", type);
+  if (scope.subject) sp.set("subject", scope.subject);
+  if (scope.topic) sp.set("topic", scope.topic);
   return `/search?${sp.toString()}`;
 }
 
