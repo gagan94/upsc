@@ -1,5 +1,8 @@
 # Notes gaps + Revision + Learn — Implementation Plan
 
+> **Update 2026-12-26: Notes is BUILT** (see `2026-12-19-notes-complete.md`, `docs/demo/notes-v2.md`). Live verification is pending the owner. Revision starts only after that.
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 >
 > **Status: DRAFT for owner approval (2026-12-19). No product code until the owner approves this plan and answers the open questions at the end** (project rule in `CLAUDE.md`). Nothing here is built.

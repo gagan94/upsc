@@ -7,7 +7,7 @@ import { DB, Db } from '../db/db.module';
 import { newId } from '../db/ids';
 import { noteSections, noteSources, userNotes, type NoteDoc, type NoteNode } from '../db/schema/notes';
 import { appendNodes, docToText, emptyDoc, removeExcerpt } from './doc';
-import { blockAt, countWords, loadLessonForSource, locateQuote, MAX_QUOTE_WORDS, sectionOfBlock, sha256, type LessonForSource } from './lesson-source';
+import { blockAt, countWords, loadLessonForSource, locateQuote, MAX_QUOTE_WORDS, sha256, sourceSnapshot, type LessonForSource } from './lesson-source';
 import { NotebooksService } from './notebooks.service';
 import { refreshNoteCache } from './note-cache';
 import { resolveTopics, sourceView, type SourceView } from './note-views';
@@ -63,21 +63,6 @@ export class SourcesService {
       if (!r.allowed) throw new AppError(402, 'entitlement_required', 'This lesson is not part of your plan');
     }
     return lesson;
-  }
-
-  private snapshot(lesson: LessonForSource, blockIndex: number) {
-    const section = sectionOfBlock(lesson, blockIndex);
-    return {
-      lessonTitle: lesson.title,
-      moduleId: lesson.module.id,
-      moduleTitle: lesson.module.title,
-      subjectNodeId: lesson.subject.syllabusNodeId,
-      subjectTitle: lesson.subject.title,
-      topicNodeId: lesson.topic?.id ?? null,
-      topicTitle: lesson.topic?.title ?? null,
-      lessonSectionIndex: section?.index ?? null,
-      lessonSectionHeading: section?.heading ?? null,
-    };
   }
 
   // ---- picker data -------------------------------------------------------------------------------------------
@@ -261,7 +246,7 @@ export class SourcesService {
         quote: stored,
         quoteHash,
         sourceTextHash: sha256(block.text),
-        ...this.snapshot(lesson, block.index),
+        ...sourceSnapshot(lesson, block.index),
       });
       const comment = input.comment?.trim();
       const nodes: NoteNode[] = [{ type: 'sourceExcerpt', attrs: { sourceId } }, ...(comment ? [paragraph(comment)] : [])];
@@ -406,7 +391,7 @@ export class SourcesService {
           quoteHash,
           anchor: { blockId: s.anchor.blockId, start: 0, end: at.text.length },
           sourceTextHash: sha256(at.text),
-          ...this.snapshot(lesson, at.index),
+          ...sourceSnapshot(lesson, at.index),
           status: 'ok',
           previous,
           checkedAt: new Date(),

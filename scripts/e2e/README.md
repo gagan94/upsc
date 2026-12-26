@@ -69,3 +69,16 @@ DEMO_PASSWORD=... PLAYWRIGHT_DIR=/tmp/pw node scripts/e2e/phase2.mjs --base-url 
 - Scenario `b` (student2): sees none of the first student's notes in search and gets a not-found page for a foreign note id.
 - Re-running leaves one extra `E2E note <stamp>` per run in the student's notes; delete it from Trash if you want a clean list.
 - Not covered by the script: Undo after delete (the editor has none, see `docs/superpowers/phase-2-followups.md`).
+
+# Notes v2 click-through (sections, saved lesson passages, word search)
+
+`notes-v2.mjs` replaces `phase2.mjs` for the Notes pages (the editor and search UI changed). Same setup, flags and exit codes as `phase2.mjs`:
+
+```
+DEMO_PASSWORD=... PLAYWRIGHT_DIR=/tmp/pw node scripts/e2e/notes-v2.mjs --base-url https://<web-url> --out ./e2e-out
+```
+
+- Scenario `a` (student): notes home shows section and saved-passage counts and no type labels; the seeded Federalism note shows a saved passage with where it came from; create a note, add a second section, type in both, reload; single-word search shows subject › topic and note › section and the hit opens the right section; subject chips narrow results; the "saved passages" filter; a notebook page; delete then restore from Trash.
+- Scenario `b` (student2): finds none of the first student's notes by that word and gets a not-found page for a foreign note id.
+- Re-running leaves one extra `E2E sections <stamp>` note per run.
+- Saving from a lesson (`SaveToNotesDialog`) is covered by unit and API tests only: there is no lesson reader page to select text in until the Learn phase.

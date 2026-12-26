@@ -1,0 +1,93 @@
+{
+  "federalism-notes": [
+    {
+      "title": "From the lesson: Making of the Constitution",
+      "topic": {
+        "subject": "indian-polity",
+        "module": 1,
+        "activity": 1
+      },
+      "blocks": [
+        {
+          "p": "Passages saved from the lesson, with my own remarks below each."
+        }
+      ],
+      "excerpts": [
+        {
+          "lesson": {
+            "subject": "indian-polity",
+            "module": 1,
+            "activity": 1
+          },
+          "block": 2,
+          "quote": "Dr B. R. Ambedkar chaired the Drafting Committee",
+          "comment": "Link this to the Objectives Resolution."
+        },
+        {
+          "lesson": {
+            "subject": "indian-polity",
+            "module": 1,
+            "activity": 1
+          },
+          "block": 3,
+          "quote": "The Constitution was adopted on 26 November 1949 and came into force on 26 January 1950."
+        },
+        {
+          "lesson": {
+            "subject": "indian-polity",
+            "module": 1,
+            "activity": 2
+          },
+          "block": 3,
+          "quote": "Federalism, secularism, judicial review and the rule of law have all been treated as part of the basic structure.",
+          "comment": "Federalism is part of the basic structure: a likely Mains angle."
+        }
+      ]
+    }
+  ],
+  "monsoon-basics": [
+    {
+      "title": "Saved from the lesson",
+      "topic": {
+        "subject": "geography",
+        "module": 1,
+        "activity": 1
+      },
+      "blocks": [],
+      "excerpts": [
+        {
+          "lesson": {
+            "subject": "geography",
+            "module": 1,
+            "activity": 1
+          },
+          "block": 3,
+          "quote": "El Nino years are often associated with weaker monsoon rainfall.",
+          "comment": "Check the IOD link too."
+        }
+      ]
+    }
+  ],
+  "environment-conventions": [
+    {
+      "title": "Hotspots",
+      "topic": {
+        "subject": "environment",
+        "module": 1,
+        "activity": 1
+      },
+      "blocks": [],
+      "excerpts": [
+        {
+          "lesson": {
+            "subject": "environment",
+            "module": 1,
+            "activity": 1
+          },
+          "block": 2,
+          "quote": "India includes parts of four hotspots: the Himalaya, Indo-Burma, the Western Ghats and Sri Lanka, and Sundaland."
+        }
+      ]
+    }
+  ]
+}

@@ -76,3 +76,19 @@ export function locateQuote(text: string, quote: string, start: number, end: num
   if (first < 0 || text.indexOf(quote, first + 1) >= 0) return null;
   return { start: first, end: first + quote.length };
 }
+
+/** Where a passage came from, frozen at save time (subject, topic, lesson, module and lesson section). */
+export function sourceSnapshot(lesson: LessonForSource, blockIndex: number) {
+  const section = sectionOfBlock(lesson, blockIndex);
+  return {
+    lessonTitle: lesson.title,
+    moduleId: lesson.module.id,
+    moduleTitle: lesson.module.title,
+    subjectNodeId: lesson.subject.syllabusNodeId,
+    subjectTitle: lesson.subject.title,
+    topicNodeId: lesson.topic?.id ?? null,
+    topicTitle: lesson.topic?.title ?? null,
+    lessonSectionIndex: section?.index ?? null,
+    lessonSectionHeading: section?.heading ?? null,
+  };
+}
