@@ -47,7 +47,7 @@ describe('search index', () => {
   };
   const units = (sectionId: string) => db.select().from(searchUnits).where(eq(searchUnits.sectionId, sectionId)).orderBy(asc(searchUnits.position));
 
-  it('makes one piece per line of the user\'s own text and skips generated section names', async () => {
+  it("makes one piece per line of the user's own text and skips generated section names", async () => {
     const { sectionId } = await mkNote();
     await reindexSection(db, sectionId);
     const rows = await units(sectionId);
@@ -105,13 +105,25 @@ describe('search index', () => {
     });
     await reindexSection(db, sectionId);
     const [row] = await units(sectionId);
-    expect(row).toMatchObject({ unitKind: 'excerpt', sourceId, lessonActivityId: lessonId, lessonSectionHeading: 'Key words', lessonSectionIndex: 2, subjectNodeId, topicNodeId: topic.id });
+    expect(row).toMatchObject({
+      unitKind: 'excerpt',
+      sourceId,
+      lessonActivityId: lessonId,
+      lessonSectionHeading: 'Key words',
+      lessonSectionIndex: 2,
+      subjectNodeId,
+      topicNodeId: topic.id,
+    });
   });
 
   it('keeps no pieces for a deleted section, and a note title piece comes back with reindexNote', async () => {
     const { noteId, sectionId } = await mkNote();
     await reindexNote(db, noteId);
-    expect((await db.select().from(searchUnits).where(eq(searchUnits.noteId, noteId))).map((r) => r.unitKind).sort()).toEqual(['note_title', 'section_text', 'section_text']);
+    expect((await db.select().from(searchUnits).where(eq(searchUnits.noteId, noteId))).map((r) => r.unitKind).sort()).toEqual([
+      'note_title',
+      'section_text',
+      'section_text',
+    ]);
     await db.update(noteSections).set({ deletedAt: new Date() }).where(eq(noteSections.id, sectionId));
     await reindexSection(db, sectionId);
     expect(await units(sectionId)).toEqual([]);
@@ -153,7 +165,9 @@ describe('0014 backfill migration', () => {
     await db.insert(notebooks).values({ id: notebookId, userId, name: 'Unfiled', kind: 'system' });
     const noteId = newId();
     const body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Old body line one' }] }] } as never;
-    await db.insert(userNotes).values({ id: noteId, userId, notebookId, title: 'Legacy', bodyDoc: body, bodyText: 'Old body line one\nSecond line', sectionCount: 0 });
+    await db
+      .insert(userNotes)
+      .values({ id: noteId, userId, notebookId, title: 'Legacy', bodyDoc: body, bodyText: 'Old body line one\nSecond line', sectionCount: 0 });
     await runBackfill();
     await runBackfill();
     const sections = await db.select().from(noteSections).where(eq(noteSections.noteId, noteId));

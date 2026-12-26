@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "dotenv -e ../../.env -- ts-node src/db/migrate.ts",
     "seed": "dotenv -e ../../.env -- ts-node src/seed/cli.ts",
-    "notes:purge": "dotenv -e ../../.env -- ts-node src/notes/purge.cli.ts"
+    "notes:purge": "dotenv -e ../../.env -- ts-node src/notes/purge.cli.ts",
+    "notes:reindex": "dotenv -e ../../.env -- ts-node src/notes/reindex.cli.ts"
   },
   "dependencies": {
     "@nestjs/common": "10",

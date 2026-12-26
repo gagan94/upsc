@@ -93,7 +93,13 @@ describe('notes api', () => {
     expect(n.notebook.name).toBe('Unfiled');
     const full = await call('get', `/notes/${n.id}`, 'n-1');
     expect(full.body.note.sections).toHaveLength(1);
-    expect(full.body.note.sections[0]).toMatchObject({ title: 'Section 1', position: 0, version: 1, doc: { type: 'doc', content: [{ type: 'paragraph' }] }, excerpts: [] });
+    expect(full.body.note.sections[0]).toMatchObject({
+      title: 'Section 1',
+      position: 0,
+      version: 1,
+      doc: { type: 'doc', content: [{ type: 'paragraph' }] },
+      excerpts: [],
+    });
     expect(full.body.note).toMatchObject({ sectionCount: 1, sourceCount: 0 });
     expect(full.body.note.kind).toBeUndefined();
   });
@@ -189,8 +195,14 @@ describe('notes api', () => {
     await call('delete', `/notes/${old.id}`, 'n-8');
     await call('delete', `/notes/${recent.id}`, 'n-8');
     const day = 86_400_000;
-    await db.update(userNotes).set({ deletedAt: new Date(Date.now() - 31 * day) }).where(eq(userNotes.id, old.id));
-    await db.update(userNotes).set({ deletedAt: new Date(Date.now() - 29 * day) }).where(eq(userNotes.id, recent.id));
+    await db
+      .update(userNotes)
+      .set({ deletedAt: new Date(Date.now() - 31 * day) })
+      .where(eq(userNotes.id, old.id));
+    await db
+      .update(userNotes)
+      .set({ deletedAt: new Date(Date.now() - 29 * day) })
+      .where(eq(userNotes.id, recent.id));
     expect(await listIds('n-8', '?deleted=true')).toEqual([recent.id]);
     expect(await db.select().from(userNotes).where(eq(userNotes.id, old.id))).toHaveLength(0);
   });
@@ -224,7 +236,7 @@ describe('notes api', () => {
     expect((await call('post', '/notes/bulk', 'n-10', { action: 'delete', ids: [] })).status).toBe(400);
   });
 
-  it('user B gets 404 on user A\'s note across every route', async () => {
+  it("user B gets 404 on user A's note across every route", async () => {
     const n = await mk('iso-a', { title: 'Private', doc: doc('secret zebra') });
     const sec = await firstSection('iso-a', n.id);
     const paths: [Parameters<typeof call>[0], string, object?][] = [
@@ -320,14 +332,20 @@ describe('notes api', () => {
 
   it('402 when notes.basic is disabled on the plan', async () => {
     const [free] = await db.select().from(plans).where(eq(plans.key, 'free'));
-    await db.update(planEntitlements).set({ enabled: false }).where(and(eq(planEntitlements.planId, free.id), inArray(planEntitlements.featureKey, ['notes.basic'])));
+    await db
+      .update(planEntitlements)
+      .set({ enabled: false })
+      .where(and(eq(planEntitlements.planId, free.id), inArray(planEntitlements.featureKey, ['notes.basic'])));
     try {
       const r = await call('post', '/notes', 'ent-off', {});
       expect(r.status).toBe(402);
       expect(r.body.error.code).toBe('entitlement_required');
       expect((await call('get', '/notes', 'ent-off')).status).toBe(200);
     } finally {
-      await db.update(planEntitlements).set({ enabled: true }).where(and(eq(planEntitlements.planId, free.id), eq(planEntitlements.featureKey, 'notes.basic')));
+      await db
+        .update(planEntitlements)
+        .set({ enabled: true })
+        .where(and(eq(planEntitlements.planId, free.id), eq(planEntitlements.featureKey, 'notes.basic')));
     }
   });
 });
