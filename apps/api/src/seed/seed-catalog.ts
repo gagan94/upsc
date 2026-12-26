@@ -1,5 +1,6 @@
 import { join } from 'path';
 import { readFileSync } from 'fs';
+import { reindexLesson } from '../catalog/lesson-index';
 import type { Db } from '../db/db.module';
 import { activities, lessons, modules, subjects, syllabusNodes } from '../db/schema';
 import type { SeedContext } from './run-seed';
@@ -155,5 +156,6 @@ export async function seedCatalog(db: Db, _ctx: SeedContext): Promise<void> {
     if (!lessonActivities.has(id)) throw new Error(`lessons.json: ${l.subject}/${l.module}/${l.activity} is not a lesson activity`);
     const lv = { summary: l.summary, bodyBlocks: l.bodyBlocks, verificationStatus: l.verificationStatus, locale: 'en' };
     await db.insert(lessons).values({ activityId: id, ...lv }).onConflictDoUpdate({ target: lessons.activityId, set: lv });
+    await reindexLesson(db, id);
   }
 }

@@ -1,4 +1,5 @@
 import { AnyPgColumn, boolean, index, integer, jsonb, pgSchema, text, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 export const catalog = pgSchema('catalog');
 
@@ -79,3 +80,25 @@ export const lessons = catalog.table('lessons', {
   verificationStatus: text('verification_status').notNull().default('platform_sample'),
   locale: text('locale').notNull().default('en'),
 });
+
+/** One row per searchable piece of a lesson (a heading, paragraph or list), with the lesson section it sits in. Rebuilt whenever the lesson changes. */
+export const lessonSearchUnits = catalog.table(
+  'lesson_search_units',
+  {
+    id: uuid('id').primaryKey(),
+    activityId: uuid('activity_id')
+      .notNull()
+      .references(() => activities.id, { onDelete: 'cascade' }),
+    /** Position of the lesson section (a heading and what follows it); null for the lesson summary. */
+    sectionIndex: integer('section_index'),
+    sectionHeading: text('section_heading'),
+    blockIndex: integer('block_index'),
+    text: text('text').notNull(),
+    position: integer('position').notNull().default(0),
+  },
+  (t) => [
+    index('lesson_units_activity_idx').on(t.activityId),
+    index('lesson_units_simple_idx').using('gin', sql`to_tsvector('simple', ${t.text})`),
+    index('lesson_units_english_idx').using('gin', sql`to_tsvector('english', ${t.text})`),
+  ],
+);

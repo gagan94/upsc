@@ -9,7 +9,12 @@ import { SearchService } from './search.service';
 const querySchema = z.object({
   q: z.string().trim().min(2, 'Type at least 2 characters').max(100),
   type: z.enum(['all', 'notes', 'lessons', 'questions']).default('all'),
-  cursor: z.string().regex(/^\d{1,6}$/).optional(),
+  subject: z.string().uuid().optional(),
+  topic: z.string().uuid().optional(),
+  cursor: z
+    .string()
+    .regex(/^\d{1,6}$/)
+    .optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
@@ -21,7 +26,10 @@ export class SearchController {
   @Get()
   async run(@CurrentUser() user: UserView, @Query() query: unknown) {
     const p = parse(querySchema, query);
-    const { nextOffset, ...rest } = await this.search.search(user.id, p.q, p.type, p.limit, p.cursor ? Number(p.cursor) : 0);
+    const { nextOffset, ...rest } = await this.search.search(user.id, p.q, p.type, p.limit, p.cursor ? Number(p.cursor) : 0, {
+      subject: p.subject,
+      topic: p.topic,
+    });
     return { ...rest, nextCursor: nextOffset === null ? null : String(nextOffset) };
   }
 
