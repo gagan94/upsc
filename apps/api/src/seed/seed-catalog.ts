@@ -55,6 +55,8 @@ export const subjectId = (slug: string): string => seedId(`subject:${slug}`);
 export const moduleId = (subject: string, order: number): string => seedId(`module:${subject}:${order}`);
 export const activityId = (subject: string, module: number, order: number): string =>
   seedId(`activity:${subject}:${module}:${order}`);
+export const unitSlug = (subject: string, module: number): string => `unit-${subject}-${module}`;
+export const topicSlug = (subject: string, module: number, activity: number): string => `topic-${subject}-${module}-${activity}`;
 
 /** Ids of every catalog row this seeder owns (used for the SeedReport). */
 export function catalogIds(): { subjects: string[]; modules: string[]; activities: string[]; lessons: string[] } {
@@ -97,6 +99,30 @@ export async function seedCatalog(db: Db, _ctx: SeedContext): Promise<void> {
       status: 'published',
     };
     await db.insert(subjects).values({ id: subjectId(s.slug), ...sv }).onConflictDoUpdate({ target: subjects.id, set: sv });
+    const subjectNode = nodeBySlug.get(s.syllabusNode) as SyllabusSeed;
+    // Sample structure below the subject: a unit per module (level 4) and a topic per lesson (level 5).
+    // These are demo nodes (status 'sample') until the real syllabus is loaded; slugs keep their ids stable.
+    const putNode = async (slug: string, parentSlug: string, parentPath: string, level: number, title: string, order: number): Promise<string> => {
+      const values = {
+        parentId: syllabusId(parentSlug),
+        path: `${parentPath}/${slug}`,
+        level,
+        examStage: subjectNode.examStage,
+        paper: subjectNode.paper,
+        title,
+        slug,
+        order,
+        status: 'sample',
+      };
+      await db.insert(syllabusNodes).values({ id: syllabusId(slug), ...values }).onConflictDoUpdate({ target: syllabusNodes.id, set: values });
+      return values.path;
+    };
+    for (const m of s.modules) {
+      const unitPath = await putNode(unitSlug(s.slug, m.order), s.syllabusNode, pathOf(subjectNode), 4, m.title, m.order);
+      for (const a of m.activities) {
+        if (a.type === 'lesson') await putNode(topicSlug(s.slug, m.order, a.order), unitSlug(s.slug, m.order), unitPath, 5, a.title, a.order);
+      }
+    }
     for (const m of s.modules) {
       const mv = { subjectId: subjectId(s.slug), title: m.title, order: m.order, summary: m.summary, required: true, status: 'published' };
       await db.insert(modules).values({ id: moduleId(s.slug, m.order), ...mv }).onConflictDoUpdate({ target: modules.id, set: mv });
@@ -108,6 +134,7 @@ export async function seedCatalog(db: Db, _ctx: SeedContext): Promise<void> {
           order: a.order,
           required: true,
           estMinutes: a.estMinutes,
+          syllabusNodeId: a.type === 'lesson' ? syllabusId(topicSlug(s.slug, m.order, a.order)) : null,
           status: 'published',
         };
         await db

@@ -1,0 +1,3 @@
+ALTER TABLE "catalog"."activities" ADD COLUMN "syllabus_node_id" uuid;--> statement-breakpoint
+ALTER TABLE "catalog"."activities" ADD CONSTRAINT "activities_syllabus_node_id_syllabus_nodes_id_fk" FOREIGN KEY ("syllabus_node_id") REFERENCES "catalog"."syllabus_nodes"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "activities_syllabus_node_idx" ON "catalog"."activities" USING btree ("syllabus_node_id");

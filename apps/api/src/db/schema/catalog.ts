@@ -63,9 +63,11 @@ export const activities = catalog.table(
     order: integer('order').notNull().default(0),
     required: boolean('required').notNull().default(true),
     estMinutes: integer('est_minutes'),
+    /** Primary syllabus topic (level-5 node) this activity teaches; null for activities without one. */
+    syllabusNodeId: uuid('syllabus_node_id').references((): AnyPgColumn => syllabusNodes.id),
     status: text('status').notNull().default('draft'),
   },
-  (t) => [index('activities_module_idx').on(t.moduleId)],
+  (t) => [index('activities_module_idx').on(t.moduleId), index('activities_syllabus_node_idx').on(t.syllabusNodeId)],
 );
 
 export const lessons = catalog.table('lessons', {
