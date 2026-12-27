@@ -38,9 +38,14 @@ export function RevisionOverview({ overview, cards, total, filter }: { overview:
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-text">Revision</h1>
-        <Button variant="secondary" onClick={() => setEditing("new")}>
-          New card
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link href="/revision/trends" className="rounded-control border border-border px-3 py-1.5 text-sm font-semibold text-text">
+            Trends
+          </Link>
+          <Button variant="secondary" onClick={() => setEditing("new")}>
+            New card
+          </Button>
+        </div>
       </div>
 
       {notice ? <Banner tone="info">{notice}</Banner> : null}

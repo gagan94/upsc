@@ -28,12 +28,16 @@ beforeEach(() => {
   redirect.mockClear();
   serverApi.mockImplementation(async (path: string) => {
     if (path === "/me/profile") return { timezone: "Asia/Kolkata" };
+    if (path === "/revision/overview") throw new ApiError(402, "entitlement_required", "no");
     return home();
   });
 });
 
 const mockHome = (h: unknown) =>
-  serverApi.mockImplementation(async (path: string) => (path === "/me/profile" ? { timezone: "Asia/Kolkata" } : h));
+  serverApi.mockImplementation(async (path: string) => {
+    if (path === "/revision/overview") throw new ApiError(402, "entitlement_required", "no");
+    return path === "/me/profile" ? { timezone: "Asia/Kolkata" } : h;
+  });
 
 describe("HomePage", () => {
   it("renders live cards, plan chip and Phase 0 sample cards labelled", async () => {

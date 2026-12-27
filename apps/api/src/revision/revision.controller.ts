@@ -122,6 +122,12 @@ export class RevisionController {
     return this.overview.schedule(user.id, user.timezone, days);
   }
 
+  @Get('trends')
+  getTrends(@CurrentUser() user: UserView, @Query() query: unknown) {
+    const { days } = parse(z.object({ days: z.coerce.number().int().min(7).max(90).default(30) }), query);
+    return this.overview.trends(user.id, user.timezone, days);
+  }
+
   @Get('prefs')
   async getPrefs(@CurrentUser() user: UserView) {
     return { prefs: await this.sessions.prefs(user.id) };

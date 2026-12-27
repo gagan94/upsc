@@ -830,3 +830,19 @@ export interface RevisionPrefs {
   newLimit: number;
   reminderTime: string | null;
 }
+
+export interface RevisionTrends {
+  days: number;
+  enough: boolean;
+  minReviews: number;
+  reviews: number;
+  timeMs: number;
+  retention: number | null;
+  streak: number;
+  byDay: { date: string; count: number }[];
+  hardest: { id: string; title: string; forgot: number }[];
+}
+export interface RevisionSchedule {
+  days: { date: string; count: number }[];
+  total: number;
+}

@@ -208,18 +208,18 @@ describe("AccountPanel", () => {
 });
 
 describe("SettingsNav", () => {
-  it("lists the five sections and marks the current one", () => {
+  it("lists the six sections and marks the current one", () => {
     render(<SettingsNav />);
-    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getAllByRole("link")).toHaveLength(6);
     expect(screen.getByRole("link", { name: "My profile" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Account & contact" })).not.toHaveAttribute("aria-current");
   });
 });
 
 describe("settings index", () => {
-  it("links the five sections and marks the rest as arriving later", async () => {
+  it("links the six sections and marks the rest as arriving later", async () => {
     render(await SettingsIndexPage({ searchParams: Promise.resolve({}) }));
-    for (const l of ["My profile", "Preparation profile", "Study preferences", "Appearance & accessibility", "Account & contact"]) {
+    for (const l of ["My profile", "Preparation profile", "Study preferences", "Revision", "Appearance & accessibility", "Account & contact"]) {
       expect(screen.getByRole("link", { name: l })).toBeInTheDocument();
     }
     for (const l of ["Notifications", "Connected tools", "Privacy & data"]) {

@@ -234,6 +234,41 @@ describe('revision sessions api', () => {
     expect((await call('get', '/schedule?days=0', 's-11')).status).toBe(400);
   });
 
+  it('trends: withheld under 20 reviews; then retention, streak, per-day counts and the subject forgotten most', async () => {
+    const sub = 'trend-1';
+    const [card] = await mk(sub, 1, { subjectNodeId: subjectId });
+    const empty = (await call('get', '/trends', sub)).body;
+    expect(empty).toMatchObject({ days: 30, enough: false, reviews: 0, retention: null, streak: 0, hardest: [] });
+    expect(empty.byDay).toHaveLength(30);
+
+    const [{ id: userId }] = await db.select({ id: users.id }).from(users).where(eq(users.authSubject, sub));
+    const log = (daysAgo: number, rating: 'again' | 'hard' | 'good' | 'easy', n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        id: crypto.randomUUID(),
+        cardId: card,
+        userId,
+        ratedAt: new Date(new Date(dayStart(-daysAgo)).getTime() + (i + 1) * 60_000),
+        rating,
+        timeMs: 1000,
+        prevState: 'new' as const,
+        nextState: 'review' as const,
+        prevSchedule: {},
+        nextDueAt: new Date(),
+      }));
+    await db.insert(reviewLogs).values(log(0, 'good', 8));
+    expect((await call('get', '/trends', sub)).body).toMatchObject({ enough: false, retention: null, reviews: 8, streak: 1 });
+    await db.insert(reviewLogs).values([...log(1, 'good', 6), ...log(1, 'again', 4), ...log(2, 'easy', 2)]);
+    const r = (await call('get', '/trends?days=7', sub)).body;
+    expect(r).toMatchObject({ days: 7, enough: true, reviews: 20, retention: 80, streak: 3, timeMs: 20000 });
+    expect(r.byDay.slice(-3).map((d: { count: number }) => d.count)).toEqual([2, 10, 8]);
+    expect(r.hardest).toEqual([{ id: subjectId, title: expect.any(String), forgot: 4 }]);
+    // an undone answer is not counted, and a gap ends the streak
+    await db.update(reviewLogs).set({ undoneAt: new Date() }).where(eq(reviewLogs.userId, userId));
+    expect((await call('get', '/trends', sub)).body).toMatchObject({ reviews: 0, streak: 0 });
+    expect((await call('get', '/trends?days=3', sub)).status).toBe(400);
+    expect((await call('get', '/trends', 'trend-other')).body.reviews).toBe(0);
+  });
+
   it('prefs: defaults, validation, reminder time', async () => {
     expect((await call('get', '/prefs', 's-12')).body.prefs).toEqual({ dailyReviewLimit: 30, newLimit: 10, reminderTime: null });
     expect((await call('put', '/prefs', 's-12', { reminderTime: '07:30', dailyReviewLimit: 50 })).body.prefs).toEqual({

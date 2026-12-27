@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { DB, Db } from '../db/db.module';
-import { cardSchedule, cards } from '../db/schema/revision';
+import { cardSchedule, cards, reviewLogs } from '../db/schema/revision';
 import { CardsService } from './cards.service';
 import { SessionsService } from './sessions.service';
 import { startOfLocalDay, localDateKey } from './time';
 
+export const MIN_FOR_TRENDS = 20;
 const ACTIVE = ['new', 'learning', 'review', 'relearning'] as const;
 
 @Injectable()
@@ -88,5 +89,69 @@ export class OverviewService {
       out[k].count += 1;
     }
     return { days: out, total: out.reduce((n, d) => n + d.count, 0) };
+  }
+
+  /**
+   * How revision is going over the last `days` days: reviews per day, how often cards were remembered, the streak, and which
+   * subjects were forgotten most. Retention is withheld until there are at least MIN_FOR_TRENDS reviews, because a percentage of a
+   * handful of answers says nothing.
+   */
+  async trends(userId: string, tz: string, days: number, now = new Date()) {
+    const from = startOfLocalDay(now, tz, -(days - 1));
+    const logs = await this.db
+      .select({ ratedAt: reviewLogs.ratedAt, rating: reviewLogs.rating, timeMs: reviewLogs.timeMs, subject: cards.subjectNodeId })
+      .from(reviewLogs)
+      .innerJoin(cards, eq(cards.id, reviewLogs.cardId))
+      .where(and(eq(reviewLogs.userId, userId), isNull(reviewLogs.undoneAt), sql`${reviewLogs.ratedAt} >= ${from}`));
+    const perDay = new Map<string, number>();
+    for (const l of logs) perDay.set(localDateKey(l.ratedAt, tz), (perDay.get(localDateKey(l.ratedAt, tz)) ?? 0) + 1);
+    const byDay = Array.from({ length: days }, (_, i) => {
+      const date = localDateKey(startOfLocalDay(now, tz, i - (days - 1)), tz);
+      return { date, count: perDay.get(date) ?? 0 };
+    });
+
+    // Streak: consecutive days with a review, ending today (or yesterday when nothing is done yet today). Looks back up to a year.
+    const yearAgo = startOfLocalDay(now, tz, -365);
+    const all = await this.db
+      .select({ ratedAt: reviewLogs.ratedAt })
+      .from(reviewLogs)
+      .where(and(eq(reviewLogs.userId, userId), isNull(reviewLogs.undoneAt), sql`${reviewLogs.ratedAt} >= ${yearAgo}`));
+    const active = new Set(all.map((l) => localDateKey(l.ratedAt, tz)));
+    let streak = 0;
+    let k = active.has(localDateKey(startOfLocalDay(now, tz, 0), tz)) ? 0 : -1;
+    while (active.has(localDateKey(startOfLocalDay(now, tz, k), tz))) {
+      streak += 1;
+      k -= 1;
+    }
+
+    const total = logs.length;
+    const remembered = logs.filter((l) => l.rating === 'good' || l.rating === 'easy').length;
+    const forgot = new Map<string, number>();
+    for (const l of logs) if (l.rating === 'again' && l.subject) forgot.set(l.subject, (forgot.get(l.subject) ?? 0) + 1);
+    const ids = [...forgot.keys()];
+    const titles = new Map<string, string>();
+    if (ids.length) {
+      const res = await this.db.execute(
+        sql`SELECT id, title FROM catalog.syllabus_nodes WHERE id IN (${sql.join(
+          ids.map((i) => sql`${i}::uuid`),
+          sql`, `,
+        )})`,
+      );
+      for (const r of res.rows as unknown as { id: string; title: string }[]) titles.set(r.id, r.title);
+    }
+    return {
+      days,
+      enough: total >= MIN_FOR_TRENDS,
+      minReviews: MIN_FOR_TRENDS,
+      reviews: total,
+      timeMs: logs.reduce((n, l) => n + (l.timeMs ?? 0), 0),
+      retention: total >= MIN_FOR_TRENDS ? Math.round((remembered / total) * 100) : null,
+      streak,
+      byDay,
+      hardest: [...forgot.entries()]
+        .map(([id, forgotCount]) => ({ id, title: titles.get(id) ?? '', forgot: forgotCount }))
+        .sort((a, b) => b.forgot - a.forgot || a.title.localeCompare(b.title))
+        .slice(0, 5),
+    };
   }
 }

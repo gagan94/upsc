@@ -11,7 +11,7 @@ import { TodaysPlanCard } from "@/components/home/TodaysPlanCard";
 import { WeekCard } from "@/components/home/WeekCard";
 import { ApiError } from "@/lib/api";
 import { serverApi } from "@/lib/server-api";
-import type { HomeView, ProfileView } from "@/lib/types";
+import type { HomeView, ProfileView, RevisionOverview } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +29,8 @@ export default async function HomePage() {
   if (data === null) return <ErrorPanel embedded title="We couldn't load your home" />;
 
   const { home, tz } = data;
+  // Revision is optional on the Home page: a plan without it, or a hiccup, just shows the sample card.
+  const revision = await serverApi<RevisionOverview>("/revision/overview").catch(() => null);
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -52,7 +54,7 @@ export default async function HomePage() {
       <div className="grid grid-cols-1 gap-gap md:grid-cols-2">
         <ContinueLearningCard />
         <CurrentAffairsCard />
-        <RevisionCard />
+        <RevisionCard overview={revision} />
         <MentorshipCard />
       </div>
     </div>
