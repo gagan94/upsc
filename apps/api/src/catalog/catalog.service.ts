@@ -1,7 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { EntitlementsService } from '../billing/entitlements.service';
+import type { FeatureKey } from '../billing/feature-keys';
+import { AppError } from '../common/errors';
 import { DB, Db } from '../db/db.module';
-import { subjects, syllabusNodes } from '../db/schema';
+import { activities, lessons, modules, subjects, syllabusNodes } from '../db/schema';
+import { loadLessonForSource } from '../notes/lesson-source';
+import { lessonSections } from './lesson-text';
 
 export interface SubjectSummary {
   id: string;
@@ -32,7 +37,10 @@ export interface PlanSubject {
 
 @Injectable()
 export class CatalogService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly entitlements: EntitlementsService,
+  ) {}
 
   /** Published subjects with module/lesson counts, in a single aggregate query. */
   async listSubjects(): Promise<SubjectSummary[]> {
@@ -77,5 +85,80 @@ export class CatalogService {
       .from(syllabusNodes)
       .where(eq(syllabusNodes.status, 'published'))
       .orderBy(asc(syllabusNodes.examStage), asc(syllabusNodes.level), asc(syllabusNodes.order), asc(syllabusNodes.title));
+  }
+
+  /** A published subject with its published modules and lessons (titles only), or 404. */
+  async subjectDetail(slug: string, userId: string) {
+    const [s] = await this.db
+      .select({
+        id: subjects.id,
+        slug: subjects.slug,
+        title: subjects.title,
+        description: subjects.description,
+        gsPaper: subjects.gsPaper,
+        entitlementKey: subjects.entitlementKey,
+      })
+      .from(subjects)
+      .where(and(eq(subjects.slug, slug), eq(subjects.status, 'published')));
+    if (!s) throw new AppError(404, 'not_found', 'Subject not found');
+    const locked = await this.isLocked(userId, s.entitlementKey);
+    const rows = await this.db
+      .select({
+        moduleId: modules.id,
+        moduleTitle: modules.title,
+        moduleSummary: modules.summary,
+        id: activities.id,
+        title: activities.title,
+        estMinutes: activities.estMinutes,
+      })
+      .from(modules)
+      .innerJoin(activities, and(eq(activities.moduleId, modules.id), eq(activities.type, 'lesson'), eq(activities.status, 'published')))
+      .innerJoin(lessons, eq(lessons.activityId, activities.id))
+      .where(and(eq(modules.subjectId, s.id), eq(modules.status, 'published')))
+      .orderBy(asc(modules.order), asc(activities.order));
+    const mods: { id: string; title: string; summary: string; lessons: { id: string; title: string; estMinutes: number | null }[] }[] = [];
+    for (const r of rows) {
+      let m = mods.find((x) => x.id === r.moduleId);
+      if (!m) mods.push((m = { id: r.moduleId, title: r.moduleTitle, summary: r.moduleSummary, lessons: [] }));
+      m.lessons.push({ id: r.id, title: r.title, estMinutes: r.estMinutes });
+    }
+    return { subject: { id: s.id, slug: s.slug, title: s.title, description: s.description, gsPaper: s.gsPaper, locked }, modules: mods };
+  }
+
+  /** One published lesson to read: its blocks (with their index, which saved passages point at) and where it sits. 404 / 402 as for saving. */
+  async lessonDetail(activityId: string, userId: string) {
+    const lesson = await loadLessonForSource(this.db, activityId);
+    if (!lesson) throw new AppError(404, 'not_found', 'Lesson not found');
+    if (await this.isLocked(userId, lesson.subject.entitlementKey)) throw new AppError(402, 'entitlement_required', 'This lesson is not part of your plan');
+    const [row] = await this.db.select({ summary: lessons.summary }).from(lessons).where(eq(lessons.activityId, activityId));
+    // Neighbouring lessons of the same module, for Previous / Next.
+    const [me] = await this.db.select({ moduleId: activities.moduleId, order: activities.order }).from(activities).where(eq(activities.id, activityId));
+    const siblings = await this.db
+      .select({ id: activities.id, title: activities.title })
+      .from(activities)
+      .innerJoin(lessons, eq(lessons.activityId, activities.id))
+      .where(and(eq(activities.moduleId, me.moduleId), eq(activities.type, 'lesson'), eq(activities.status, 'published')))
+      .orderBy(asc(activities.order));
+    const at = siblings.findIndex((x) => x.id === activityId);
+    return {
+      lesson: {
+        id: lesson.id,
+        title: lesson.title,
+        summary: row?.summary ?? '',
+        subject: { id: lesson.subject.syllabusNodeId, slug: lesson.subject.slug, title: lesson.subject.title },
+        module: lesson.module,
+        topic: lesson.topic,
+        blocks: lesson.blocks.map((b, index) => ({ ...(b as object), index })),
+        sections: lessonSections(lesson.blocks).map((s) => ({ index: s.index, heading: s.heading })),
+        previous: at > 0 ? siblings[at - 1] : null,
+        next: at >= 0 && at < siblings.length - 1 ? siblings[at + 1] : null,
+      },
+    };
+  }
+
+  private async isLocked(userId: string, key: string | null): Promise<boolean> {
+    if (!key) return false;
+    const r = await this.entitlements.check(userId, key as FeatureKey, 0);
+    return !r.allowed;
   }
 }

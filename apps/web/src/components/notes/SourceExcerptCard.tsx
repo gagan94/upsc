@@ -29,7 +29,7 @@ export function SourceExcerptCard({
         {badge ? (
           <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-semibold text-text">{badge}</span>
         ) : null}
-        <Link href="/learn" className="text-xs font-semibold text-primary">
+        <Link href={`/learn/lessons/${excerpt.sourceId}?block=${excerpt.anchor.blockId}`} className="text-xs font-semibold text-primary">
           Open in lesson
         </Link>
         {onReview ? (

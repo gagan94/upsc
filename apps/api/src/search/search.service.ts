@@ -226,7 +226,7 @@ export class SearchService {
         id: String(r.unit_id),
         kind: 'lesson_text',
         snippet: String(r.snippet),
-        href: '/learn',
+        href: `/learn/lessons/${id}${r.section_index == null ? '' : `?section=${Number(r.section_index)}`}`,
         breadcrumb: {
           subject: ref(r.subject_node_id, r.subject_title),
           topic: ref(r.topic_node_id, r.topic_title),
@@ -246,7 +246,7 @@ export class SearchService {
         title: String(first.lesson_title),
         context: `Lesson · ${first.subject_title}`,
         snippet: hits[0].snippet,
-        href: '/learn',
+        href: `/learn/lessons/${id}`,
         // Conservative: a subject tied to an entitlement key is shown with a lock chip.
         locked: first.entitlement_key != null,
         isSample: first.verification_status === 'platform_sample',

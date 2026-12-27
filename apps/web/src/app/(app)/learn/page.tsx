@@ -46,7 +46,6 @@ export default async function LearnPage() {
           ))}
         </div>
       )}
-      <p className="text-[11px] text-muted">Lesson reader arrives in Phase 8</p>
     </div>
   );
 }

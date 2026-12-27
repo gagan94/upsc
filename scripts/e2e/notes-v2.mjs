@@ -201,6 +201,27 @@ scenario("a", "Student: sections, saved passages and word search", (s) => {
     await see(page.getByRole("link", { name: "Federalism — my notes" }).first(), "its note");
   });
 
+  s.step("read a lesson and save a paragraph to a new note, then open it from the note", async ({ page }) => {
+    await page.goto("/learn");
+    await page.getByRole("link", { name: "Indian Polity" }).first().click();
+    await page.waitForURL(/\/learn\/indian-polity/);
+    await page.getByRole("link", { name: /Making of the Constitution/ }).first().click();
+    await page.waitForURL(/\/learn\/lessons\//);
+    await see(heading(page, "Making of the Constitution"), "lesson title");
+    await page.getByRole("button", { name: /^Save paragraph \d+ to notes$/ }).nth(1).click();
+    const dlg = page.getByRole("dialog", { name: "Save to notes" });
+    await see(dlg.getByLabel("New note title"), "new note title field");
+    await dlg.getByLabel("New note title").fill(`E2E from lesson ${STAMP}`);
+    const saved = respondsTo(page, "POST", /\/notes\/from-source$/);
+    await until(async () => (await dlg.getByRole("button", { name: "Save to notes" }).isEnabled()), "Save enabled");
+    await dlg.getByRole("button", { name: "Save to notes" }).click();
+    assert((await saved).ok(), "from-source save failed");
+    await dlg.getByRole("link", { name: "Open note" }).click();
+    await page.waitForURL(/\/notes\/[0-9a-f-]{36}/);
+    await see(page.getByText(/Indian Polity ›/).first(), "where the passage came from");
+    await see(page.getByRole("link", { name: "Open in lesson" }), "link back to the lesson");
+  });
+
   s.step("delete the new note, and restore it from Trash", async ({ page }) => {
     await page.goto(noteUrl);
     const del = respondsTo(page, "DELETE", /\/notes\/[^/]+$/);

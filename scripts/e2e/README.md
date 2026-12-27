@@ -81,4 +81,4 @@ DEMO_PASSWORD=... PLAYWRIGHT_DIR=/tmp/pw node scripts/e2e/notes-v2.mjs --base-ur
 - Scenario `a` (student): notes home shows section and saved-passage counts and no type labels; the seeded Federalism note shows a saved passage with where it came from; create a note, add a second section, type in both, reload; single-word search shows subject › topic and note › section and the hit opens the right section; subject chips narrow results; the "saved passages" filter; a notebook page; delete then restore from Trash.
 - Scenario `b` (student2): finds none of the first student's notes by that word and gets a not-found page for a foreign note id.
 - Re-running leaves one extra `E2E sections <stamp>` note per run.
-- Saving from a lesson (`SaveToNotesDialog`) is covered by unit and API tests only: there is no lesson reader page to select text in until the Learn phase.
+- Also: read a lesson at `/learn/lessons/:id`, tap Save beside a paragraph, save to a new note, open it and see the card with its source line. Re-running leaves an extra `E2E from lesson <stamp>` note.

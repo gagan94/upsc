@@ -27,7 +27,6 @@ describe("LearnPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Learn" })).toBeInTheDocument();
     expect(screen.getAllByRole("article")).toHaveLength(8);
     expect(serverApi).toHaveBeenCalledWith("/learn/subjects");
-    expect(screen.getByText("Lesson reader arrives in Phase 8")).toBeInTheDocument();
   });
 
   it("shows empty state", async () => {

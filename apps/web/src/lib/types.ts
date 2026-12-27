@@ -723,3 +723,32 @@ export interface SearchResponse {
   nextCursor: string | null;
   suggestions: string[];
 }
+
+/* ---- Lesson reader (GET /learn/subjects/:slug, GET /learn/lessons/:id) ---- */
+export interface LessonBlock {
+  /** Position in the lesson body; saved passages point at it. */
+  index: number;
+  type: string;
+  text?: string;
+  level?: number;
+  style?: "bullet" | "numbered" | string;
+  title?: string;
+  items?: string[];
+  [k: string]: unknown;
+}
+export interface LessonDetail {
+  id: string;
+  title: string;
+  summary: string;
+  subject: { id: string; slug: string; title: string };
+  module: { id: string; title: string };
+  topic: NodeRef | null;
+  blocks: LessonBlock[];
+  sections: { index: number; heading: string | null }[];
+  previous: { id: string; title: string } | null;
+  next: { id: string; title: string } | null;
+}
+export interface SubjectDetail {
+  subject: { id: string; slug: string; title: string; description: string; gsPaper: string; locked: boolean };
+  modules: { id: string; title: string; summary: string; lessons: { id: string; title: string; estMinutes: number | null }[] }[];
+}

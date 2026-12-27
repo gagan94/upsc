@@ -71,7 +71,7 @@ describe('search api', () => {
     expect(by.note.id).toBe(noteId);
     expect(by.note.href).toMatch(new RegExp(`^/notes/${noteId}(\\?section=[0-9a-f-]+&unit=[0-9a-f-]+)?$`));
     expect(by.note.context).toBe('Note · Unfiled');
-    expect(by.lesson).toMatchObject({ id: lessonId, href: '/learn' });
+    expect(by.lesson).toMatchObject({ id: lessonId, href: `/learn/lessons/${lessonId}` });
     expect(by.lesson.context).toMatch(/^Lesson · /);
     expect(by.question).toMatchObject({ id: questionId, href: '/prelims', isSample: true, context: 'Question · Sample question' });
     expect(r.body.suggestions).toEqual([]);

@@ -32,7 +32,7 @@ describe("RichTextArea", () => {
     const card = await screen.findByTestId("source-excerpt");
     expect(card).toHaveTextContent("The Preamble secures justice, liberty, equality and fraternity.");
     expect(card).toHaveTextContent("Indian Polity › Historical Background · The Company Rule · Section 2: Compare and connect");
-    expect(screen.getByRole("link", { name: "Open in lesson" })).toHaveAttribute("href", "/learn");
+    expect(screen.getByRole("link", { name: "Open in lesson" })).toHaveAttribute("href", expect.stringMatching(/^\/learn\/lessons\/.+\?block=\d+$/));
   });
 
   it("shows a placeholder, not a quote, for an excerpt the server did not send", async () => {

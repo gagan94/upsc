@@ -89,3 +89,89 @@ describe('GET /learn/subjects', () => {
     expect(bad.body.error.code).toBe('validation_failed');
   });
 });
+
+describe('lesson reader api', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { and, eq } = require('drizzle-orm') as typeof import('drizzle-orm');
+  let app: INestApplication;
+  let db: Db;
+  let close: () => Promise<void>;
+  let lessonId: string;
+  let slug: string;
+  const get = async (path: string, sub = 'reader-1') =>
+    request(app.getHttpServer()).get(`/api/v1${path}`).set('Authorization', `Bearer ${await signTestToken({ sub, email: `${sub}@example.com` })}`);
+
+  beforeAll(async () => {
+    ({ app, db, close } = await createTestApp({ config: { supabase: { url: TEST_SUPABASE_URL, jwtSecret: TEST_JWT_SECRET } } }));
+    const { seedBilling } = await import('../seed/seed-billing');
+    const { seedCatalog } = await import('../seed/seed-catalog');
+    await seedBilling(db, {} as never);
+    await seedCatalog(db, {} as never);
+    const [l] = await db
+      .select({ id: lessons.activityId, slug: subjects.slug })
+      .from(lessons)
+      .innerJoin(activities, eq(activities.id, lessons.activityId))
+      .innerJoin(modules, eq(modules.id, activities.moduleId))
+      .innerJoin(subjects, eq(subjects.id, modules.subjectId))
+      .where(and(eq(activities.status, 'published'), eq(subjects.slug, 'indian-polity')))
+      .orderBy(activities.order)
+      .limit(1);
+    lessonId = l.id;
+    slug = l.slug;
+  });
+  afterAll(() => close());
+
+  it('401 without a token', async () => {
+    await request(app.getHttpServer()).get(`/api/v1/learn/lessons/${lessonId}`).expect(401);
+    await request(app.getHttpServer()).get(`/api/v1/learn/subjects/${slug}`).expect(401);
+  });
+
+  it('a subject lists its published modules and lessons in order', async () => {
+    const r = await get(`/learn/subjects/${slug}`);
+    expect(r.status).toBe(200);
+    expect(r.body.subject).toMatchObject({ slug, title: 'Indian Polity', locked: false });
+    expect(r.body.modules.length).toBeGreaterThan(0);
+    expect(r.body.modules[0].lessons[0]).toMatchObject({ id: expect.any(String), title: expect.any(String) });
+    expect(JSON.stringify(r.body)).not.toContain('bodyBlocks');
+  });
+
+  it('404 for an unknown or malformed subject', async () => {
+    expect((await get('/learn/subjects/nope')).status).toBe(404);
+    expect((await get('/learn/subjects/NOT%20A%20SLUG')).status).toBe(400);
+  });
+
+  it('a lesson comes with indexed blocks, its sections, topic and neighbours', async () => {
+    const r = await get(`/learn/lessons/${lessonId}`);
+    expect(r.status).toBe(200);
+    const l = r.body.lesson;
+    expect(l.blocks[0]).toMatchObject({ type: 'heading', index: 0 });
+    expect(l.blocks.map((b: { index: number }) => b.index)).toEqual(l.blocks.map((_: unknown, i: number) => i));
+    expect(l.sections[0]).toMatchObject({ index: 0, heading: expect.any(String) });
+    expect(l.topic).toMatchObject({ id: expect.any(String), title: expect.any(String) });
+    expect(l.subject.title).toBe('Indian Polity');
+    expect(l.previous).toBeNull();
+    expect(l.next).toMatchObject({ id: expect.any(String) });
+  });
+
+  it('404 for an unknown lesson, 400 for a bad id', async () => {
+    expect((await get('/learn/lessons/00000000-0000-4000-8000-000000000000')).status).toBe(404);
+    expect((await get('/learn/lessons/abc')).status).toBe(400);
+  });
+
+  it('402 for a lesson in a subject that needs a plan the user lacks, and the subject shows as locked', async () => {
+    const [s] = await db.select().from(subjects).where(eq(subjects.slug, slug));
+    const { planEntitlements, plans } = await import('../db/schema');
+    const [free] = await db.select().from(plans).where(eq(plans.key, 'free'));
+    await db.update(subjects).set({ entitlementKey: 'learn.content.premium' }).where(eq(subjects.id, s.id));
+    await db.update(planEntitlements).set({ enabled: false }).where(and(eq(planEntitlements.planId, free.id), eq(planEntitlements.featureKey, 'learn.content.premium')));
+    try {
+      const r = await get(`/learn/lessons/${lessonId}`);
+      expect(r.status).toBe(402);
+      expect(JSON.stringify(r.body)).not.toContain('Constituent');
+      expect((await get(`/learn/subjects/${slug}`)).body.subject.locked).toBe(true);
+    } finally {
+      await db.update(subjects).set({ entitlementKey: null }).where(eq(subjects.id, s.id));
+      await db.update(planEntitlements).set({ enabled: true }).where(and(eq(planEntitlements.planId, free.id), eq(planEntitlements.featureKey, 'learn.content.premium')));
+    }
+  });
+});
