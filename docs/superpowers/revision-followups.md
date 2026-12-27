@@ -7,8 +7,12 @@ Built and tested: cards (Q&A, fill the blank, mistake), scheduler v1, sessions w
 - **No AI cards.** Suggestions are rules only (a recall question plus up to two fill-the-blank cards per passage). An AI suggester can replace `suggester.ts` later without API changes.
 - **Mistake cards are made automatically.** They are the student's own errors; all other cards need confirmation.
 - **Reminders are stored, not sent.** The reminder time in Settings has no delivery yet.
-- **Question and mistake sources:** the API supports drafting cards from a practice question or a mistake (`POST /revision/from-source`), but no button for them exists in the practice review screens yet. Mistake cards cover the common case.
-- **Note passage button.** "Add to revision" works per note section and per lesson paragraph; a button on a single saved passage card is not added yet (the API supports `note_source`).
-- **Card list.** One page of up to 25 cards per filter; no "load more", search box or subject/type filters in the UI yet (the API supports `q`, `type`, `subject`, `cursor`). Bulk actions (suspend, archive, delete many) are API-only.
-- **Source link on a card.** Cards show where they came from; a link back to the exact lesson or note is not added yet.
+- **Bulk actions** (suspend, archive, delete many at once) are API-only; the UI works one card at a time.
 - **Live check.** Nothing has been run against the deployed site or a real browser.
+
+## Added after the first pass (matches the Figma more closely)
+- "Add to revision" now exists in: Notes editor header, **Save & add to revision** at the bottom of a note, each saved passage, each lesson paragraph and an end-of-lesson panel, each practice question review, and each mistake in the mistake notebook.
+- Card dialog: where it came from, **Open source**, **Source changed** (Update card from source / Keep as is) and **Source unavailable**, Pause card, Archive, Delete (asks first) and Move to a day.
+- Card list: search, type and subject filters, Show more.
+- Start dialog: today's cards, my mistakes, bookmarked questions, selected notes, one subject. Pause asks first. Open source link in a session.
+- Still not built: the lesson-complete toggle and "revision due" in Learn (comes with Learn), card types Mains outline / Current affairs / handwritten-page recall (need Mains, Current Affairs and handwriting), AI-written cards, Ask AI "Flashcards" action, reminders delivery.

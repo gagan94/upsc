@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { AddToRevisionButton } from "@/components/revision/AddToRevisionButton";
 import { Select } from "@/components/ui/Select";
 import type { MistakeItem, PracticeSubject } from "@/lib/types";
 
@@ -52,6 +53,9 @@ export function MistakesList({
                 <span>{REASONS[m.reason]}</span>
                 <span>Wrong {m.timesWrong} {m.timesWrong === 1 ? "time" : "times"}</span>
               </p>
+              <div>
+                <AddToRevisionButton label="Add to revision" choices={[{ label: "This mistake", source: { type: "mistake", id: m.questionId } }]} />
+              </div>
             </li>
           ))}
         </ul>

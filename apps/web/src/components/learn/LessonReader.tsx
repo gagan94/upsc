@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AddToRevisionButton } from "@/components/revision/AddToRevisionButton";
 import { AddToRevisionDialog } from "@/components/revision/AddToRevisionDialog";
 import { SaveToNotesDialog, type SourceSelection } from "@/components/notes/SaveToNotesDialog";
 import { blockText, sectionOfEachBlock } from "@/lib/lesson-blocks";
@@ -160,6 +161,23 @@ export function LessonReader({ lesson, focusSection, focusBlock }: { lesson: Les
           <Block key={b.index} block={b} section={sections[b.index] ?? 0} focused={focusBlock === b.index} onSaveBlock={saveBlock} onRevise={(b) => setRevise(b.index)} />
         ))}
       </div>
+
+      <section aria-labelledby="lesson-revise" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-4">
+        <div>
+          <h2 id="lesson-revise" className="text-sm font-semibold text-text">
+            Finished this lesson?
+          </h2>
+          <p className="text-sm text-muted">Turn the parts you want to remember into revision cards. They start tomorrow.</p>
+        </div>
+        <AddToRevisionButton
+          label="Add to revision"
+          className="rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-text"
+          choices={lesson.blocks
+            .filter((b) => blockText(b).length >= 30)
+            .slice(0, 40)
+            .map((b) => ({ label: `Paragraph ${b.index + 1}: ${blockText(b).slice(0, 50)}`, source: { type: "lesson" as const, id: lesson.id, blockId: String(b.index) } }))}
+        />
+      </section>
 
       <nav aria-label="Lesson navigation" className="flex justify-between gap-2 border-t border-border pt-3">
         {lesson.previous ? (

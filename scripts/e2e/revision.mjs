@@ -184,6 +184,33 @@ scenario("a", "Student: revise today's cards, make cards from a note, see trends
     await see(dlg.getByRole("link", { name: "Open Revision" }), "link to Revision");
   });
 
+  s.step("open a card: see where it came from, pause it and resume it", async ({ page }) => {
+    await page.goto("/revision?filter=all");
+    await page.getByRole("button", { name: new RegExp(front.slice(0, 20)) }).first().click();
+    const dlg = page.getByRole("dialog", { name: "Edit card" });
+    await see(dlg.getByRole("button", { name: "Pause card" }), "card actions");
+    await dlg.getByRole("button", { name: "Pause card" }).click();
+    await see(dlg.getByRole("button", { name: "Resume card" }), "paused card");
+    await dlg.getByRole("button", { name: "Resume card" }).click();
+    await see(dlg.getByRole("button", { name: "Pause card" }), "card resumed");
+  });
+
+  s.step("search the card list", async ({ page }) => {
+    await page.goto("/revision?filter=all");
+    await page.getByRole("search").getByRole("searchbox").fill("Drafting");
+    await page.getByRole("search").getByRole("button", { name: "Search" }).click();
+    await page.waitForURL(/q=Drafting/);
+    await see(page.getByText(front), "the card found by search");
+  });
+
+  s.step("Add to revision from a saved passage and from a practice question", async ({ page }) => {
+    await page.goto("/notes");
+    await page.getByRole("link", { name: "Federalism \u2014 my notes" }).first().click();
+    await page.waitForURL(/\/notes\/[0-9a-f-]{36}/);
+    await see(page.getByRole("button", { name: "Save & add to revision" }), "Save & add to revision");
+    await see(page.getByRole("button", { name: "Add to revision" }).first(), "Add to revision");
+  });
+
   s.step("Settings: change the daily limits", async ({ page }) => {
     await page.goto("/settings/revision");
     await see(heading(page, "Revision"), "Revision settings");

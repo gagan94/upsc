@@ -342,6 +342,9 @@ export function NoteEditor({
           Add section
         </Button>
         {sections.length >= MAX_SECTIONS ? <span className="ml-2 text-xs text-muted">A note can have at most {MAX_SECTIONS} sections.</span> : null}
+        <Button className="ml-2" variant="secondary" onClick={() => void Promise.resolve(auto.flush()).finally(() => setRevisionOpen(true))}>
+          Save & add to revision
+        </Button>
       </div>
 
       {sources.length ? (

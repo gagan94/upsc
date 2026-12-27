@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatDuration } from "@/lib/format";
 import type { Confidence, OptionKey, QuestionReview } from "@/lib/types";
+import { AddToRevisionButton } from "@/components/revision/AddToRevisionButton";
 import { BookmarkButton } from "./BookmarkButton";
 import { answerStatus } from "./QuestionReviewList";
 import { OthersAnswered } from "./OthersAnswered";
@@ -71,6 +72,10 @@ export function ReviewPanel({
         <p>Time spent: {review.yourAnswer === null && review.timeMs === 0 ? "—" : formatDuration(review.timeMs / 1000)}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <BookmarkButton questionId={questionId} initial={review.bookmarked} />
+          <AddToRevisionButton
+            choices={[{ label: "This question", source: { type: "question", id: questionId } }]}
+            className="rounded-control border border-border px-3 py-1.5 text-sm font-semibold text-primary hover:bg-bg"
+          />
           <button
             type="button"
             onClick={() => setReporting(true)}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AddToRevisionButton } from "@/components/revision/AddToRevisionButton";
 import { excerptLine } from "@/lib/notes-views";
 import type { SourceExcerpt } from "@/lib/types";
 
@@ -37,6 +38,7 @@ export function SourceExcerptCard({
             {badge ? "Review" : "Check source"}
           </button>
         ) : null}
+        {onRemove ? <AddToRevisionButton choices={[{ label: "This passage", source: { type: "note_source", id: excerpt.id } }]} /> : null}
         {onRemove ? (
           <button type="button" onClick={onRemove} className="text-xs font-semibold text-muted hover:text-danger">
             Remove

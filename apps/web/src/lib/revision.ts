@@ -29,6 +29,13 @@ export type CardFilter = (typeof FILTERS)[number]["id"];
 export const isCardFilter = (v: string | undefined): v is CardFilter => FILTERS.some((f) => f.id === v);
 
 /** The API query for a filter chip. "All" lists every live card, not just the active ones. */
+export const CARD_TYPE_OPTIONS = [
+  { value: "", label: "All types" },
+  { value: "qa", label: "Question" },
+  { value: "cloze", label: "Fill the blank" },
+  { value: "mistake", label: "Mistake" },
+];
+
 export function cardsQuery(filter: CardFilter, extra: { q?: string; type?: string; subject?: string; cursor?: string } = {}): string {
   const sp = new URLSearchParams();
   if (filter !== "all") sp.set("due", filter);
@@ -51,6 +58,23 @@ export function dueLabel(dueAt: string | null, now: Date = new Date(), timeZone 
   if (diff === 1) return "Tomorrow";
   if (diff > 1) return `In ${diff} days`;
   return diff === -1 ? "1 day overdue" : `${-diff} days overdue`;
+}
+
+/** Where "Open source" goes for a card. Questions have no page of their own, so they have no link. */
+export function sourceUrl(source: NonNullable<RevisionCard["source"]>): string | null {
+  const { type, ref } = source;
+  switch (type) {
+    case "note_source":
+      return ref.parentId ? `/notes/${ref.parentId}?source=${ref.id}` : null;
+    case "note_section":
+      return ref.parentId ? `/notes/${ref.parentId}?section=${ref.id}` : null;
+    case "lesson":
+      return `/learn/lessons/${ref.id}?block=${(ref.anchor as { blockId?: string } | undefined)?.blockId ?? 0}`;
+    case "mistake":
+      return "/prelims?tab=mistakes";
+    default:
+      return null;
+  }
 }
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

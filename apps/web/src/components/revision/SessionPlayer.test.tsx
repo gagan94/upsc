@@ -128,6 +128,13 @@ describe("SessionPlayer", () => {
     expect(readQueue("sess-1")).toEqual([]);
   });
 
+  it("offers Open source for a card that came from a note", async () => {
+    const withSource = card("a", "Q one", { source: { type: "note_section", ref: { id: "sec1", parentId: "n1" }, label: "My note", text: "t" } });
+    render(<SessionPlayer session={session([withSource])} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show answer" }));
+    expect(screen.getByRole("link", { name: "Open source" })).toHaveAttribute("href", "/notes/n1?section=sec1");
+  });
+
   it("shows a paused session with a Resume button", async () => {
     apiFetch.mockResolvedValue({});
     render(<SessionPlayer session={session([card("a", "Q one")], { status: "paused" })} />);
@@ -139,7 +146,8 @@ describe("SessionPlayer", () => {
   it("pauses and returns to Revision", async () => {
     apiFetch.mockResolvedValue({});
     render(<SessionPlayer session={session([card("a", "Q one")])} />);
-    fireEvent.click(screen.getByText(/Pause/));
+    fireEvent.click(screen.getByText(/← Pause/));
+    fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/revision"));
     expect(apiFetch).toHaveBeenCalledWith("/revision/sessions/sess-1/pause", { method: "POST" });
   });

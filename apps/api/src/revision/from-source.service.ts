@@ -239,7 +239,7 @@ export class FromSourceService {
       case 'lesson':
         return `/learn/lessons/${r.id}?block=${(r.anchor as { blockId?: string } | undefined)?.blockId ?? 0}`;
       case 'mistake':
-        return '/practice/mistakes';
+        return '/prelims?tab=mistakes';
       default:
         return null;
     }

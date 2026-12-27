@@ -8,18 +8,65 @@ import { StartSessionDialog } from "@/components/revision/StartSessionDialog";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { apiFetch } from "@/lib/api";
-import { CARD_TYPE_LABEL, dueLabel, FILTERS, plural, type CardFilter } from "@/lib/revision";
+import { CARD_TYPE_LABEL, CARD_TYPE_OPTIONS, cardsQuery, dueLabel, FILTERS, plural, STATE_LABEL, type CardFilter } from "@/lib/revision";
+import { Select } from "@/components/ui/Select";
 import type { RevisionCard, RevisionOverview as Overview } from "@/lib/types";
 
 /** Revision home: today's numbers, resume, subjects, and the card list with filters. */
-export function RevisionOverview({ overview, cards, total, filter }: { overview: Overview; cards: RevisionCard[]; total: number; filter: CardFilter }) {
+export interface CardListQuery {
+  q?: string;
+  type?: string;
+  subject?: string;
+}
+
+export function RevisionOverview({
+  overview,
+  cards: initialCards,
+  total,
+  nextCursor: initialCursor = null,
+  filter,
+  query = {},
+}: {
+  overview: Overview;
+  cards: RevisionCard[];
+  total: number;
+  nextCursor?: string | null;
+  filter: CardFilter;
+  query?: CardListQuery;
+}) {
   const router = useRouter();
   const [start, setStart] = useState<{ subject?: string } | null>(null);
   const [editing, setEditing] = useState<RevisionCard | "new" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cards, setCards] = useState(initialCards);
+  const [cursor, setCursor] = useState(initialCursor);
+  const [search, setSearch] = useState(query.q ?? "");
+  const [more, setMore] = useState(false);
   const { today, scheduled, mistakes, resume } = overview;
   const empty = scheduled.total === 0;
+  const href = (f: CardFilter, q: CardListQuery) => {
+    const sp = new URLSearchParams();
+    if (f !== "today") sp.set("filter", f);
+    if (q.q) sp.set("q", q.q);
+    if (q.type) sp.set("type", q.type);
+    if (q.subject) sp.set("subject", q.subject);
+    const s = sp.toString();
+    return s ? `/revision?${s}` : "/revision";
+  };
+  const loadMore = async () => {
+    if (!cursor || more) return;
+    setMore(true);
+    try {
+      const r = await apiFetch<{ cards: RevisionCard[]; nextCursor: string | null }>(`/revision/cards${cardsQuery(filter, { ...query, cursor })}`);
+      setCards((c) => [...c, ...r.cards]);
+      setCursor(r.nextCursor);
+    } catch {
+      setNotice("We couldn't load more cards. Please try again.");
+    } finally {
+      setMore(false);
+    }
+  };
 
   const addMistakes = async () => {
     setBusy(true);
@@ -146,7 +193,7 @@ export function RevisionOverview({ overview, cards, total, filter }: { overview:
                     key={f.id}
                     type="button"
                     aria-pressed={f.id === filter}
-                    onClick={() => router.push(f.id === "today" ? "/revision" : `/revision?filter=${f.id}`)}
+                    onClick={() => router.push(href(f.id, query))}
                     className={`rounded-full border px-3 py-1 text-sm ${f.id === filter ? "border-primary bg-primary text-primary-text" : "border-border bg-surface text-text"}`}
                   >
                     {f.label}
@@ -154,8 +201,31 @@ export function RevisionOverview({ overview, cards, total, filter }: { overview:
                 ))}
               </div>
             </div>
+            <form
+              role="search"
+              aria-label="Card search"
+              className="mt-2 flex flex-wrap items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                router.push(href(filter, { ...query, q: search.trim() || undefined }));
+              }}
+            >
+              <div className="min-w-[10rem] flex-1">
+                <label htmlFor="rev-search" className="sr-only">
+                  Search cards
+                </label>
+                <input id="rev-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search your cards" maxLength={100} className="w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-text" />
+              </div>
+              <Button type="submit" variant="secondary">
+                Search
+              </Button>
+              <Select label="Card type" value={query.type ?? ""} onChange={(e) => router.push(href(filter, { ...query, type: e.target.value || undefined }))} options={CARD_TYPE_OPTIONS} />
+              {overview.subjects.length ? (
+                <Select label="Subject" value={query.subject ?? ""} onChange={(e) => router.push(href(filter, { ...query, subject: e.target.value || undefined }))} options={[{ value: "", label: "All subjects" }, ...overview.subjects.map((s) => ({ value: s.id, label: s.title }))]} />
+              ) : null}
+            </form>
             {cards.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">No cards here.</p>
+              <p className="mt-3 text-sm text-muted">{query.q || query.type || query.subject ? "No cards match." : "No cards here."}</p>
             ) : (
               <ul className="mt-2 flex flex-col gap-2">
                 {cards.map((c) => (
@@ -163,14 +233,23 @@ export function RevisionOverview({ overview, cards, total, filter }: { overview:
                     <button type="button" onClick={() => setEditing(c)} className="w-full rounded-card border border-border bg-surface p-3 text-left hover:bg-bg">
                       <p className="line-clamp-2 text-sm font-semibold text-text">{c.front}</p>
                       <p className="mt-1 text-xs text-muted">
-                        {[CARD_TYPE_LABEL[c.type], c.subject?.title, dueLabel(c.dueAt), c.isSample ? "Sample" : null].filter(Boolean).join(" · ")}
+                        {[CARD_TYPE_LABEL[c.type], c.subject?.title, c.state === "suspended" || c.state === "archived" ? STATE_LABEL[c.state] : dueLabel(c.dueAt), c.isSample ? "Sample" : null].filter(Boolean).join(" · ")}
                       </p>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            {total > cards.length ? <p className="mt-2 text-xs text-muted">Showing {cards.length} of {total}.</p> : null}
+            {cursor ? (
+              <div className="mt-3 flex items-center gap-3">
+                <Button variant="secondary" loading={more} onClick={() => void loadMore()}>
+                  Show more
+                </Button>
+                <span className="text-xs text-muted">
+                  Showing {cards.length} of {total}
+                </span>
+              </div>
+            ) : null}
           </section>
         </>
       )}
@@ -183,6 +262,15 @@ export function RevisionOverview({ overview, cards, total, filter }: { overview:
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
+            router.refresh();
+          }}
+          onChanged={(changed) => {
+            const id = editing === "new" ? null : editing.id;
+            if (changed) setCards((cs) => cs.map((c) => (c.id === id ? changed : c)));
+            else {
+              setCards((cs) => cs.filter((c) => c.id !== id));
+              setEditing(null);
+            }
             router.refresh();
           }}
         />

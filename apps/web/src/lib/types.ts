@@ -846,3 +846,9 @@ export interface RevisionSchedule {
   days: { date: string; count: number }[];
   total: number;
 }
+
+export interface CardSourceStatus {
+  status: "none" | "ok" | "changed" | "unavailable";
+  openUrl: string | null;
+  current: { text: string; label: string } | null;
+}

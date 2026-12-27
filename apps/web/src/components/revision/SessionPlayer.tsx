@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api";
-import { CARD_TYPE_LABEL, RATINGS, readQueue, writeQueue, type QueuedAnswer } from "@/lib/revision";
+import { Modal } from "@/components/ui/Modal";
+import { CARD_TYPE_LABEL, RATINGS, readQueue, sourceUrl, writeQueue, type QueuedAnswer } from "@/lib/revision";
 import type { Rating, RevisionSession, SessionCard } from "@/lib/types";
 
 /** Cards still to answer, current one first. */
@@ -139,6 +140,7 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
   }, [revealed, rate]);
 
   const [resuming, setResuming] = useState(false);
+  const [pausing, setPausing] = useState(false);
   const resume = async () => {
     setResuming(true);
     try {
@@ -180,7 +182,7 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/revision" onClick={(e) => { e.preventDefault(); void pause(); }} className="text-sm font-semibold text-primary">
+        <Link href="/revision" onClick={(e) => { e.preventDefault(); setPausing(true); }} className="text-sm font-semibold text-primary">
           ← Pause
         </Link>
         <p className="text-sm text-muted" aria-live="polite">
@@ -197,6 +199,16 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
       {queue.length ? <Banner tone="warning">Saved on this device. We'll send {queue.length === 1 ? "it" : "them"} when you're back online.</Banner> : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
 
+      <Modal open={pausing} onClose={() => setPausing(false)} title="Pause session">
+        <p className="text-sm text-text">Your place is saved. Continue within 24 hours from Revision.</p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setPausing(false)}>
+            Keep going
+          </Button>
+          <Button onClick={() => void pause()}>Pause</Button>
+        </div>
+      </Modal>
+
       <article className="rounded-card border border-border bg-surface p-5" aria-label="Card">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
           {[CARD_TYPE_LABEL[card.type], card.subject?.title, card.isSample ? "Sample" : null].filter(Boolean).join(" · ")}
@@ -206,7 +218,19 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
           <div className="mt-4 border-t border-border pt-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">Answer</p>
             <p className="mt-1 whitespace-pre-wrap text-base text-text">{card.back}</p>
-            {card.source ? <p className="mt-3 text-xs text-muted">From: {card.source.label}</p> : null}
+            {card.source ? (
+              <p className="mt-3 text-xs text-muted">
+                From: {card.source.label}
+                {sourceUrl(card.source) ? (
+                  <>
+                    {" · "}
+                    <a href={sourceUrl(card.source)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary">
+                      Open source
+                    </a>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </article>

@@ -89,6 +89,51 @@ describe("RevisionOverview", () => {
     expect(push).toHaveBeenCalledWith("/revision");
   });
 
+  it("searches and filters by type and subject through the address", () => {
+    render(<RevisionOverview overview={overview()} cards={[]} total={0} filter="overdue" query={{}} />);
+    fireEvent.change(screen.getByLabelText("Search cards"), { target: { value: "federal" } });
+    fireEvent.submit(screen.getByRole("search"));
+    expect(push).toHaveBeenLastCalledWith("/revision?filter=overdue&q=federal");
+    fireEvent.change(screen.getByLabelText("Card type"), { target: { value: "cloze" } });
+    expect(push).toHaveBeenLastCalledWith("/revision?filter=overdue&type=cloze");
+    fireEvent.change(screen.getByLabelText("Subject", { selector: "select" }), { target: { value: "sub" } });
+    expect(push).toHaveBeenLastCalledWith("/revision?filter=overdue&subject=sub");
+  });
+
+  it("shows more cards on request", async () => {
+    apiFetch.mockResolvedValue({ cards: [card("z", "Second page card")], nextCursor: null });
+    render(<RevisionOverview overview={overview()} cards={[card("a", "First card")]} total={2} nextCursor="25" filter="all" query={{ q: "x" }} />);
+    expect(screen.getByText("Showing 1 of 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    await screen.findByText("Second page card");
+    expect(apiFetch.mock.calls[0][0]).toBe("/revision/cards?q=x&cursor=25");
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("starts a session from bookmarked questions", async () => {
+    apiFetch.mockImplementation(async (path: string) => (path === "/notes" ? { notes: [{ id: "n1", title: "Polity note" }, { id: "n2", title: "Economy note" }] } : { session: { id: "s7" } }));
+    render(<RevisionOverview overview={overview()} cards={[]} total={0} filter="today" />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Start revising" })[0]);
+    fireEvent.change(screen.getByLabelText("What to revise"), { target: { value: "bookmarked" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Start" })[0]);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/revision/session/s7"));
+    expect(JSON.parse(apiFetch.mock.calls.at(-1)![1].body)).toEqual({ source: "bookmarked", size: 10 });
+
+  });
+
+  it("starts a session from selected notes", async () => {
+    apiFetch.mockImplementation(async (path: string) => (path === "/notes" ? { notes: [{ id: "n1", title: "Polity note" }, { id: "n2", title: "Economy note" }] } : { session: { id: "s7" } }));
+    render(<RevisionOverview overview={overview()} cards={[]} total={0} filter="today" />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Start revising" })[0]);
+    fireEvent.change(screen.getByLabelText("What to revise"), { target: { value: "notes" } });
+    expect(await screen.findByLabelText("Polity note")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("Polity note"));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(JSON.parse(apiFetch.mock.calls.at(-1)![1].body)).toEqual({ source: "notes", noteIds: ["n1"], size: 10 });
+  });
+
   it("creates a card from the editor", async () => {
     apiFetch.mockResolvedValue({ card: card("n", "x") });
     render(<RevisionOverview overview={overview()} cards={[]} total={0} filter="today" />);

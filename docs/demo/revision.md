@@ -6,6 +6,8 @@ Stack setup is unchanged: see `docs/demo/phase-0.md`.
 
 ## 1. What is new
 - **Cards.** A card has a question side and an answer side. Types: *Question and answer*, *Fill the blank* and *Mistake*. Make one by hand (Revision → New card) or from your notes and lessons. Edit, suspend, archive, delete (soft) and reschedule.
+- **Add to revision is everywhere you study:** Notes (header button, *Save & add to revision*, each saved passage), lessons (each paragraph and the end-of-lesson panel), practice review (each question) and the mistake notebook.
+- **Cards stay linked to their source.** Open a card: *Open source*; if the note or lesson text changed you can *Update card from source* or *Keep as is*; if it is gone the card keeps its last text.
 - **Nothing is scheduled silently.** Cards from a source are *suggestions*: Notes editor → **Add to revision** (pick a section), or **Revise** beside a lesson paragraph. You tick the cards you want, may change the words, and press Save. New cards start tomorrow (or today if you tick it). The same passage never becomes two cards.
 - **Mistake cards.** A wrong or guessed practice answer makes a mistake card automatically (due tomorrow, then 3 and 7 days). A new wrong answer sends it back to the start. "Add my mistakes" on Revision adds cards for older mistakes.
 - **Daily session** (`/revision`): *Start revising* → what to revise (today's cards, my mistakes, one subject) and how many. One card at a time: *Show answer*, then rate **Forgot / Partly / Remembered / Easy** (keys `Space`, `1`-`4`). *Forgot* brings the card back later in the same session. Undo the last answer; Pause and Continue; a pause older than 24 hours ends.
