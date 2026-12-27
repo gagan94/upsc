@@ -1,11 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, ilike, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import { AppError } from '../common/errors';
 import { DB, Db } from '../db/db.module';
 import { newId } from '../db/ids';
-import { syllabusNodes } from '../db/schema';
 import { cardSchedule, cards, type CardSourceRef, type CardSourceSnapshot } from '../db/schema/revision';
+import { subjectNodeAlias as subjectNode, topicNodeAlias as topicNode } from './aliases';
 import { isDueToday, START_EASE } from './scheduler';
 import { startOfLocalDay } from './time';
 
@@ -36,9 +35,6 @@ export interface CardView {
 export const MAX_SIDE = 2000;
 export const MAX_CARDS = 5000;
 export const notFound = () => new AppError(404, 'not_found', 'Card not found');
-
-const subjectNode = alias(syllabusNodes, 'subject_node');
-const topicNode = alias(syllabusNodes, 'topic_node');
 
 /** Columns a card view needs: the card, its schedule and the subject and topic titles. */
 export const cardSelect = {

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { EntitlementGuard } from '../billing/entitlement.guard';
 import { RequiresEntitlement } from '../billing/requires-entitlement.decorator';
@@ -7,7 +7,10 @@ import { AuthGuard } from '../identity/auth.guard';
 import { CurrentUser } from '../identity/decorators';
 import type { UserView } from '../identity/users.service';
 import { CARD_STATES, CARD_TYPES } from '../db/schema/revision';
+import { REVIEW_RATINGS, REVISION_SESSION_SOURCES } from '../db/schema/revision';
 import { CardsService, MAX_SIDE } from './cards.service';
+import { OverviewService } from './overview.service';
+import { SessionsService } from './sessions.service';
 
 const uuid = z.string().uuid();
 const side = z.string().trim().min(1).max(MAX_SIDE);
@@ -52,11 +55,121 @@ const bulkSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('reschedule'), ids: z.array(uuid).min(1).max(100), date: dateISO }),
 ]);
 
+const sessionSchema = z
+  .object({
+    source: z.enum(REVISION_SESSION_SOURCES).default('due'),
+    size: z.number().int().min(1).max(50).default(10),
+    subjectNodeId: uuid.optional(),
+    noteIds: z.array(uuid).min(1).max(20).optional(),
+    activityId: uuid.optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.source === 'subject' && !v.subjectNodeId) ctx.addIssue({ code: 'custom', path: ['subjectNodeId'], message: 'Choose a subject' });
+    if (v.source === 'notes' && !v.noteIds) ctx.addIssue({ code: 'custom', path: ['noteIds'], message: 'Choose at least one note' });
+    if (v.source === 'lesson' && !v.activityId) ctx.addIssue({ code: 'custom', path: ['activityId'], message: 'Choose a lesson' });
+  });
+const answerSchema = z.object({
+  cardId: uuid,
+  rating: z.enum(REVIEW_RATINGS),
+  clientSeq: z.number().int().min(0).max(1_000_000),
+  timeMs: z.number().int().min(0).max(3_600_000).optional(),
+});
+
 @Controller('revision')
 @UseGuards(AuthGuard, EntitlementGuard)
 @RequiresEntitlement('revision.basic')
 export class RevisionController {
-  constructor(private readonly cards: CardsService) {}
+  constructor(
+    private readonly cards: CardsService,
+    private readonly sessions: SessionsService,
+    private readonly overview: OverviewService,
+  ) {}
+
+  // ---- overview, schedule, prefs -----------------------------------------------------------------------------------
+
+  @Get('overview')
+  getOverview(@CurrentUser() user: UserView) {
+    return this.overview.overview(user.id, user.timezone);
+  }
+
+  @Get('schedule')
+  getSchedule(@CurrentUser() user: UserView, @Query() query: unknown) {
+    const { days } = parse(z.object({ days: z.coerce.number().int().min(1).max(60).default(14) }), query);
+    return this.overview.schedule(user.id, user.timezone, days);
+  }
+
+  @Get('prefs')
+  async getPrefs(@CurrentUser() user: UserView) {
+    return { prefs: await this.sessions.prefs(user.id) };
+  }
+
+  @Put('prefs')
+  async putPrefs(@CurrentUser() user: UserView, @Body() body: unknown) {
+    const input = parse(
+      z
+        .object({
+          dailyReviewLimit: z.number().int().min(5).max(200).optional(),
+          newLimit: z.number().int().min(0).max(50).optional(),
+          reminderTime: z
+            .string()
+            .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+            .nullable()
+            .optional(),
+        })
+        .strict(),
+      body,
+    );
+    return { prefs: await this.sessions.setPrefs(user.id, input) };
+  }
+
+  // ---- sessions ------------------------------------------------------------------------------------------------------
+
+  @Post('sessions')
+  async createSession(@CurrentUser() user: UserView, @Body() body: unknown) {
+    return { session: await this.sessions.create(user.id, user.timezone, parse(sessionSchema, body)) };
+  }
+
+  @Get('sessions/:id')
+  async getSession(@CurrentUser() user: UserView, @Param('id') id: string) {
+    return { session: await this.sessions.get(user.id, this.id(id)) };
+  }
+
+  @Post('sessions/:id/answer')
+  @HttpCode(200)
+  answer(@CurrentUser() user: UserView, @Param('id') id: string, @Body() body: unknown) {
+    return this.sessions.answer(user.id, user.timezone, this.id(id), parse(answerSchema, body));
+  }
+
+  @Post('sessions/:id/undo')
+  @HttpCode(200)
+  undo(@CurrentUser() user: UserView, @Param('id') id: string) {
+    return this.sessions.undo(user.id, this.id(id));
+  }
+
+  @Post('sessions/:id/pause')
+  @HttpCode(200)
+  async pause(@CurrentUser() user: UserView, @Param('id') id: string) {
+    return { session: await this.sessions.setStatus(user.id, this.id(id), 'pause') };
+  }
+
+  @Post('sessions/:id/resume')
+  @HttpCode(200)
+  async resume(@CurrentUser() user: UserView, @Param('id') id: string) {
+    return { session: await this.sessions.setStatus(user.id, this.id(id), 'resume') };
+  }
+
+  @Post('sessions/:id/finish')
+  @HttpCode(200)
+  async finish(@CurrentUser() user: UserView, @Param('id') id: string) {
+    return { session: await this.sessions.setStatus(user.id, this.id(id), 'finish') };
+  }
+
+  @Get('sessions/:id/recap')
+  recap(@CurrentUser() user: UserView, @Param('id') id: string) {
+    return this.sessions.recap(user.id, this.id(id));
+  }
+
+  // ---- cards ---------------------------------------------------------------------------------------------------------
 
   // ---- cards ---------------------------------------------------------------------------------------------------
 
