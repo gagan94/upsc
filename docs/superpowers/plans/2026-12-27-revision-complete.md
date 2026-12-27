@@ -5,6 +5,7 @@
 ## 0. Decisions applied (defaults; tell me to change any)
 - **Scheduler:** simple SM-2 style (master plan §8), deterministic, versioned (`scheduler_version = 1`), day boundaries in the user's timezone (default Asia/Kolkata). 4 buttons: Forgot / Partly / Remembered / Easy.
 - **Limits:** 30 reviews/day, 10 new/day, editable in Settings. Reminders are stored, not delivered (needs notifications phase).
+- **Mistake cards are the one exception to "drafts only":** a wrong or guessed practice answer makes a mistake card automatically (due tomorrow, then 3 and 7 days). They are the student's own errors, they appear labelled as mistakes, and can be suspended or deleted. "Add my mistakes" also fills in cards for older mistakes.
 - **No AI.** Cards are made by the student or by plain rules from a source; they always appear as **drafts** the student confirms. No card is ever scheduled silently.
 - **Card types built:** question-and-answer, cloze (fill the blank), mistake (from a wrong or guessed practice answer). Mains outline and current-affairs cards are not built (those sources do not exist yet).
 - **Sources a card can come from:** a saved lesson passage in a note, a whole note section, a lesson passage, a practice question, a mistake entry. A card keeps a snapshot of the source text and a link back; "Open source" uses the existing changed/unavailable checks.

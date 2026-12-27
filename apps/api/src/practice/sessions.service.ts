@@ -6,6 +6,7 @@ import { newId } from '../db/ids';
 import { mistakeEntries, questions, questionVersions, sessionQuestions, sessions, syllabusNodes } from '../db/schema';
 import type { OptionKey, QuestionOption, SessionConfig, SessionSummary } from '../db/schema/practice';
 import { CONFIDENCE_LEVELS } from '../db/schema/practice';
+import { recordMistakeCard } from '../revision/mistakes';
 import { bookmarkedQuestionIds } from './bookmarks-seam';
 import { DEFAULT_MARKING, scoreAnswers, SECONDS_PER_QUESTION } from './scoring';
 
@@ -367,8 +368,10 @@ export class SessionsService {
             target: [mistakeEntries.userId, mistakeEntries.questionId],
             set: { reason: 'incorrect', timesWrong: sql`${mistakeEntries.timesWrong} + 1`, lastSeen: sql`now()`, resolvedAt: null },
           });
+        await recordMistakeCard(tx as unknown as Db, userId, q.questionId, 'incorrect');
       } else if (q.confidence === 'guess') {
         await tx.insert(mistakeEntries).values({ ...key, reason: 'guessed', timesWrong: 1 }).onConflictDoNothing();
+        await recordMistakeCard(tx as unknown as Db, userId, q.questionId, 'guessed');
       } else {
         await tx
           .update(mistakeEntries)

@@ -1,3 +1,4 @@
+import { Inject } from '@nestjs/common';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { EntitlementGuard } from '../billing/entitlement.guard';
@@ -8,7 +9,11 @@ import { CurrentUser } from '../identity/decorators';
 import type { UserView } from '../identity/users.service';
 import { CARD_STATES, CARD_TYPES } from '../db/schema/revision';
 import { REVIEW_RATINGS, REVISION_SESSION_SOURCES } from '../db/schema/revision';
+import { CARD_SOURCE_TYPES } from '../db/schema/revision';
 import { CardsService, MAX_SIDE } from './cards.service';
+import { FromSourceService } from './from-source.service';
+import { syncMistakeCards } from './mistakes';
+import { DB, Db } from '../db/db.module';
 import { OverviewService } from './overview.service';
 import { SessionsService } from './sessions.service';
 
@@ -75,6 +80,23 @@ const answerSchema = z.object({
   timeMs: z.number().int().min(0).max(3_600_000).optional(),
 });
 
+const sourceSchema = z.object({
+  type: z.enum(CARD_SOURCE_TYPES),
+  id: uuid,
+  blockId: z
+    .string()
+    .regex(/^\d{1,5}$/)
+    .optional(),
+});
+const confirmSchema = z.object({
+  source: sourceSchema,
+  drafts: z
+    .array(z.object({ key: z.string().min(1).max(200), front: side.optional(), back: side.optional(), tags: z.array(tag).max(10).optional() }))
+    .min(1)
+    .max(10),
+  startDate: dateISO.optional(),
+});
+
 @Controller('revision')
 @UseGuards(AuthGuard, EntitlementGuard)
 @RequiresEntitlement('revision.basic')
@@ -83,6 +105,8 @@ export class RevisionController {
     private readonly cards: CardsService,
     private readonly sessions: SessionsService,
     private readonly overview: OverviewService,
+    private readonly fromSource: FromSourceService,
+    @Inject(DB) private readonly db: Db,
   ) {}
 
   // ---- overview, schedule, prefs -----------------------------------------------------------------------------------
@@ -167,6 +191,28 @@ export class RevisionController {
   @Get('sessions/:id/recap')
   recap(@CurrentUser() user: UserView, @Param('id') id: string) {
     return this.sessions.recap(user.id, this.id(id));
+  }
+
+  // ---- cards from a source ---------------------------------------------------------------------------------------------
+
+  /** Proposes cards for a note passage, note section, lesson paragraph, question or mistake. Saves nothing. */
+  @Post('from-source')
+  @HttpCode(200)
+  proposals(@CurrentUser() user: UserView, @Body() body: unknown) {
+    return this.fromSource.drafts(user.id, parse(sourceSchema, body));
+  }
+
+  @Post('cards/confirm')
+  @HttpCode(200)
+  confirm(@CurrentUser() user: UserView, @Body() body: unknown) {
+    return this.fromSource.confirm(user.id, user.timezone, parse(confirmSchema, body));
+  }
+
+  /** Adds a card for every unresolved item in the mistake notebook that has none yet. */
+  @Post('mistakes/sync')
+  @HttpCode(200)
+  async syncMistakes(@CurrentUser() user: UserView) {
+    return this.db.transaction((tx) => syncMistakeCards(tx as unknown as Db, user.id));
   }
 
   // ---- cards ---------------------------------------------------------------------------------------------------------
