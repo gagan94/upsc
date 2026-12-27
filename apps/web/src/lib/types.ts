@@ -752,3 +752,81 @@ export interface SubjectDetail {
   subject: { id: string; slug: string; title: string; description: string; gsPaper: string; locked: boolean };
   modules: { id: string; title: string; summary: string; lessons: { id: string; title: string; estMinutes: number | null }[] }[];
 }
+
+/* ---- Revision (GET /revision/*) ---- */
+export type CardType = "qa" | "cloze" | "mistake";
+export type CardState = "new" | "learning" | "review" | "relearning" | "suspended" | "archived";
+export type Rating = "again" | "hard" | "good" | "easy";
+export interface RevisionCard {
+  id: string;
+  type: CardType;
+  front: string;
+  back: string;
+  state: CardState;
+  isSample: boolean;
+  tags: string[];
+  createdBy: "user" | "rule";
+  subject: { id: string; title: string } | null;
+  topic: { id: string; title: string } | null;
+  source: { type: "note_source" | "note_section" | "lesson" | "question" | "mistake"; ref: { id: string; parentId?: string; anchor?: Record<string, unknown> }; label: string; text: string } | null;
+  dueAt: string | null;
+  intervalDays: number;
+  reps: number;
+  lapses: number;
+  lastReviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface RevisionOverview {
+  today: { due: number; overdue: number; newCards: number; toReview: number; doneToday: number };
+  limits: { dailyReviewLimit: number; newLimit: number; reviewsLeft: number; newLeft: number };
+  scheduled: { total: number; upcoming: number };
+  mistakes: { total: number; due: number };
+  subjects: { id: string; title: string; total: number; due: number }[];
+  items: RevisionCard[];
+  resume: { id: string; status: "active" | "paused"; total: number; answered: number } | null;
+}
+export interface SessionCard extends RevisionCard {
+  answeredAt: string | null;
+  rating: Rating | null;
+}
+export interface RevisionSession {
+  id: string;
+  source: "due" | "subject" | "notes" | "wrong_questions" | "bookmarked" | "lesson";
+  status: "active" | "paused" | "finished" | "abandoned";
+  startedAt: string;
+  total: number;
+  answered: number;
+  remaining: number;
+  currentCardId: string | null;
+  cards: SessionCard[];
+}
+export interface AnswerResult {
+  session: { id: string; status: RevisionSession["status"]; total: number; answered: number; remaining: number; currentCardId: string | null };
+  card: { id: string; state: CardState; dueAt: string; intervalDays: number };
+  replayed: boolean;
+}
+export interface SessionRecap {
+  session: { id: string; status: RevisionSession["status"]; source: RevisionSession["source"]; startedAt: string; endedAt: string | null };
+  reviewed: number;
+  ratings: Record<Rating, number>;
+  timeMs: number;
+  nextDueAt: string | null;
+  difficult: RevisionCard[];
+}
+export interface ScheduleDay {
+  date: string;
+  count: number;
+}
+export interface CardDraft {
+  key: string;
+  type: CardType;
+  front: string;
+  back: string;
+  existingCardId: string | null;
+}
+export interface RevisionPrefs {
+  dailyReviewLimit: number;
+  newLimit: number;
+  reminderTime: string | null;
+}

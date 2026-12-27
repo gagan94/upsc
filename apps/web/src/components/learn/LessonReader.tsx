@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AddToRevisionDialog } from "@/components/revision/AddToRevisionDialog";
 import { SaveToNotesDialog, type SourceSelection } from "@/components/notes/SaveToNotesDialog";
 import { blockText, sectionOfEachBlock } from "@/lib/lesson-blocks";
 import { topicPath } from "@/lib/notes-views";
@@ -35,7 +36,7 @@ function readSelection(root: HTMLElement): Pending | { error: string } | null {
   return { blockIndex: Number(a.dataset.block), start, end: start + quote.length, quote };
 }
 
-function Block({ block, section, focused, onSaveBlock }: { block: LessonBlock; section: number; focused: boolean; onSaveBlock: (b: LessonBlock) => void }) {
+function Block({ block, section, focused, onSaveBlock, onRevise }: { block: LessonBlock; section: number; focused: boolean; onSaveBlock: (b: LessonBlock) => void; onRevise: (b: LessonBlock) => void }) {
   const text = blockText(block);
   const common = { "data-block": block.index } as const;
   let body: React.ReactNode;
@@ -79,6 +80,16 @@ function Block({ block, section, focused, onSaveBlock }: { block: LessonBlock; s
           Save
         </button>
       ) : null}
+      {text ? (
+        <button
+          type="button"
+          onClick={() => onRevise(block)}
+          aria-label={`Add paragraph ${block.index + 1} to revision`}
+          className="shrink-0 rounded-control border border-border px-2 py-1 text-xs font-semibold text-primary hover:bg-bg"
+        >
+          Revise
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -90,6 +101,7 @@ export function LessonReader({ lesson, focusSection, focusBlock }: { lesson: Les
   const [hint, setHint] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
+  const [revise, setRevise] = useState<number | null>(null);
   const sections = sectionOfEachBlock(lesson.blocks);
 
   const onSelect = useCallback(() => {
@@ -145,7 +157,7 @@ export function LessonReader({ lesson, focusSection, focusBlock }: { lesson: Les
 
       <div className="flex flex-col gap-3">
         {lesson.blocks.map((b) => (
-          <Block key={b.index} block={b} section={sections[b.index] ?? 0} focused={focusBlock === b.index} onSaveBlock={saveBlock} />
+          <Block key={b.index} block={b} section={sections[b.index] ?? 0} focused={focusBlock === b.index} onSaveBlock={saveBlock} onRevise={(b) => setRevise(b.index)} />
         ))}
       </div>
 
@@ -187,6 +199,10 @@ export function LessonReader({ lesson, focusSection, focusBlock }: { lesson: Les
         <p role="status" className="fixed inset-x-4 bottom-4 z-40 rounded-card border border-border bg-surface p-3 text-sm text-muted shadow-lg">
           {hint}
         </p>
+      ) : null}
+
+      {revise !== null ? (
+        <AddToRevisionDialog open onClose={() => setRevise(null)} choices={[{ label: `Paragraph ${revise + 1}`, source: { type: "lesson", id: lesson.id, blockId: String(revise) } }]} />
       ) : null}
 
       {selection ? (

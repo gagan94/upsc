@@ -14,6 +14,7 @@ import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
+import { AddToRevisionDialog } from "@/components/revision/AddToRevisionDialog";
 import { apiFetch } from "@/lib/api";
 import { topicPath } from "@/lib/notes-views";
 import type { NoteDetail, NoteSection, Notebook, SourceExcerpt, TopicRef } from "@/lib/types";
@@ -52,6 +53,7 @@ export function NoteEditor({
   const [notebookId, setNotebookId] = useState(note.notebook.id);
   const [topic, setTopic] = useState<TopicRef | null>(note.topic);
   const [sections, setSections] = useState<NoteSection[]>(note.sections);
+  const [revisionOpen, setRevisionOpen] = useState(false);
   const [revs, setRevs] = useState<Record<string, number>>({});
   const [titles, setTitles] = useState<Record<string, string>>(() => Object.fromEntries(note.sections.map((s) => [s.id, s.title])));
   const [deleted, setDeleted] = useState<Deleted | null>(null);
@@ -226,7 +228,7 @@ export function NoteEditor({
               Retry
             </Button>
           ) : null}
-          <Button size="sm" variant="secondary" disabled title="Available with Revision">
+          <Button size="sm" variant="secondary" onClick={() => void Promise.resolve(auto.flush()).finally(() => setRevisionOpen(true))}>
             Add to revision
           </Button>
           <Button size="sm" variant="secondary" onClick={() => void duplicate()}>
@@ -371,6 +373,13 @@ export function NoteEditor({
           handles.current.get(next.sectionId)?.current?.updateExcerpt(next);
         }}
       />
+      {revisionOpen ? (
+        <AddToRevisionDialog
+          open
+          onClose={() => setRevisionOpen(false)}
+          choices={sections.map((s, i) => ({ label: s.title || `Section ${i + 1}`, source: { type: "note_section" as const, id: s.id } }))}
+        />
+      ) : null}
       <LeaveDraftDialog open={leaveOpen} busy={busy} onSaveAndLeave={() => void saveAndLeave()} onLeave={() => router.push("/notes")} onStay={() => setLeaveOpen(false)} />
     </div>
   );

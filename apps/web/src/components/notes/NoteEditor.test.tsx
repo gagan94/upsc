@@ -66,10 +66,10 @@ describe("NoteEditor", () => {
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
-  it("has no type label, no download and no export, and 'Add to revision' is disabled until Revision exists", () => {
+  it("has no type label, no download and no export, and 'Add to revision' is available", () => {
     render(<NoteEditor note={note()} notebooks={notebooks} />);
     for (const w of [/download/i, /export/i, /handwritten/i, /source-linked/i, /^typed$/i]) expect(screen.queryByText(w)).toBeNull();
-    expect(screen.getByRole("button", { name: "Add to revision" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to revision" })).toBeEnabled();
   });
 
   it("saves the note title after the delay with the note version, then shows Saved", async () => {
