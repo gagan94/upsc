@@ -241,6 +241,19 @@ export class RevisionController {
     return this.cards.bulk(user.id, user.timezone, parse(bulkSchema, body));
   }
 
+  @Get('cards/:id/source')
+  cardSource(@CurrentUser() user: UserView, @Param('id') id: string) {
+    return this.fromSource.status(user.id, this.id(id));
+  }
+
+  @Post('cards/:id/refresh-source')
+  @HttpCode(200)
+  async refreshSource(@CurrentUser() user: UserView, @Param('id') id: string, @Body() body: unknown) {
+    const { mode } = parse(z.object({ mode: z.enum(['update', 'keep']) }), body);
+    await this.fromSource.refresh(user.id, this.id(id), mode);
+    return { card: await this.cards.get(user.id, this.id(id)) };
+  }
+
   @Get('cards/:id')
   async one(@CurrentUser() user: UserView, @Param('id') id: string) {
     return { card: await this.cards.get(user.id, this.id(id)) };

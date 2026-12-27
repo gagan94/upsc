@@ -221,6 +221,76 @@ describe('revision cards from a source', () => {
     expect((await call('post', '/revision/from-source', 'fs-10', { type: 'note_source', id: n.source.id })).status).toBe(404);
   });
 
+  describe('source status', () => {
+    const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
+    const makeCard = async (sub: string, noteSectionText: string) => {
+      const n = await call('post', '/notes', sub, { title: 'Status note' });
+      const sec = (await call('get', `/notes/${n.body.note.id}`, sub)).body.note.sections[0];
+      await call('patch', `/notes/${n.body.note.id}/sections/${sec.id}`, sub, { version: sec.version, doc: doc(noteSectionText) });
+      const src = { type: 'note_section', id: sec.id };
+      const prop = (await call('post', '/revision/from-source', sub, src)).body;
+      const c = await call('post', '/revision/cards/confirm', sub, { source: src, drafts: [{ key: prop.drafts[0].key }] });
+      return { noteId: n.body.note.id as string, secId: sec.id as string, cardId: c.body.created[0].id as string };
+    };
+
+    it('ok while unchanged; changed after an edit; update brings the card up to date; keep accepts it as it is', async () => {
+      const x = await makeCard('st-1', 'Ambedkar chaired the Drafting Committee of the Constituent Assembly.');
+      expect((await call('get', `/revision/cards/${x.cardId}/source`, 'st-1')).body).toMatchObject({
+        status: 'ok',
+        openUrl: `/notes/${x.noteId}?section=${x.secId}`,
+        current: null,
+      });
+      const sec = (await call('get', `/notes/${x.noteId}`, 'st-1')).body.note.sections[0];
+      await call('patch', `/notes/${x.noteId}/sections/${x.secId}`, 'st-1', {
+        version: sec.version,
+        doc: doc('The Drafting Committee had seven members, chaired by Ambedkar.'),
+      });
+      const changed = (await call('get', `/revision/cards/${x.cardId}/source`, 'st-1')).body;
+      expect(changed.status).toBe('changed');
+      expect(changed.current.text).toContain('seven members');
+      const before = (await call('get', `/revision/cards/${x.cardId}`, 'st-1')).body.card;
+      expect(before.back).toContain('Constituent Assembly');
+      const upd = await call('post', `/revision/cards/${x.cardId}/refresh-source`, 'st-1', { mode: 'update' });
+      expect(upd.body.card.back).toContain('seven members');
+      expect(upd.body.card.source.text).toContain('seven members');
+      expect((await call('get', `/revision/cards/${x.cardId}/source`, 'st-1')).body.status).toBe('ok');
+
+      // keep: the card's words stay, the banner goes away
+      const sec2 = (await call('get', `/notes/${x.noteId}`, 'st-1')).body.note.sections[0];
+      await call('patch', `/notes/${x.noteId}/sections/${x.secId}`, 'st-1', {
+        version: sec2.version,
+        doc: doc('A third version of this passage about the Committee.'),
+      });
+      expect((await call('get', `/revision/cards/${x.cardId}/source`, 'st-1')).body.status).toBe('changed');
+      const kept = await call('post', `/revision/cards/${x.cardId}/refresh-source`, 'st-1', { mode: 'keep' });
+      expect(kept.body.card.back).toContain('seven members');
+      expect((await call('get', `/revision/cards/${x.cardId}/source`, 'st-1')).body.status).toBe('ok');
+    });
+
+    it("an edited card keeps the student's own words on update", async () => {
+      const x = await makeCard('st-2', 'Ambedkar chaired the Drafting Committee of the Constituent Assembly.');
+      await call('patch', `/revision/cards/${x.cardId}`, 'st-2', { back: 'My own answer' });
+      const sec = (await call('get', `/notes/${x.noteId}`, 'st-2')).body.note.sections[0];
+      await call('patch', `/notes/${x.noteId}/sections/${x.secId}`, 'st-2', {
+        version: sec.version,
+        doc: doc('Completely different text about something else entirely.'),
+      });
+      expect((await call('post', `/revision/cards/${x.cardId}/refresh-source`, 'st-2', { mode: 'update' })).body.card.back).toBe('My own answer');
+    });
+
+    it('unavailable when the note is deleted; no source for a manual card; isolation', async () => {
+      const x = await makeCard('st-3', 'Ambedkar chaired the Drafting Committee of the Constituent Assembly.');
+      expect((await call('get', `/revision/cards/${x.cardId}/source`, 'st-4')).status).toBe(404);
+      expect((await call('post', `/revision/cards/${x.cardId}/refresh-source`, 'st-4', { mode: 'keep' })).status).toBe(404);
+      await call('delete', `/notes/${x.noteId}`, 'st-3');
+      expect((await call('get', `/revision/cards/${x.cardId}/source`, 'st-3')).body).toEqual({ status: 'unavailable', openUrl: null, current: null });
+      expect((await call('post', `/revision/cards/${x.cardId}/refresh-source`, 'st-3', { mode: 'update' })).body.error.code).toBe('source_unavailable');
+      const manual = (await call('post', '/revision/cards', 'st-3', { front: 'Q', back: 'A' })).body.card.id;
+      expect((await call('get', `/revision/cards/${manual}/source`, 'st-3')).body.status).toBe('none');
+      expect((await call('post', `/revision/cards/${manual}/refresh-source`, 'st-3', { mode: 'keep' })).body.error.code).toBe('no_source');
+    });
+  });
+
   describe('mistake cards', () => {
     const cardOf = async (sub: string, q: string) =>
       (

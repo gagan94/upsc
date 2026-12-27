@@ -221,4 +221,74 @@ export class FromSourceService {
     };
     return { created: await view(created), existing: await view(existing) };
   }
+
+  private sourceInput(c: typeof cards.$inferSelect): SourceInput | null {
+    if (!c.sourceType || !c.sourceRef) return null;
+    const blockId = c.sourceType === 'lesson' ? String((c.sourceRef.anchor as { blockId?: string } | undefined)?.blockId ?? '') : undefined;
+    return { type: c.sourceType, id: c.sourceRef.id, ...(blockId ? { blockId } : {}) };
+  }
+
+  private openUrl(c: typeof cards.$inferSelect): string | null {
+    const r = c.sourceRef;
+    if (!c.sourceType || !r) return null;
+    switch (c.sourceType) {
+      case 'note_source':
+        return r.parentId ? `/notes/${r.parentId}?source=${r.id}` : null;
+      case 'note_section':
+        return r.parentId ? `/notes/${r.parentId}?section=${r.id}` : null;
+      case 'lesson':
+        return `/learn/lessons/${r.id}?block=${(r.anchor as { blockId?: string } | undefined)?.blockId ?? 0}`;
+      case 'mistake':
+        return '/practice/mistakes';
+      default:
+        return null;
+    }
+  }
+
+  private async ownCard(userId: string, cardId: string) {
+    const [c] = await this.db
+      .select()
+      .from(cards)
+      .where(and(eq(cards.id, cardId), eq(cards.userId, userId), isNull(cards.deletedAt)));
+    if (!c) throw new AppError(404, 'not_found', 'Card not found');
+    return c;
+  }
+
+  /**
+   * Whether the passage a card came from is still there and still says the same. `changed` and `unavailable` are shown to the
+   * student, who decides; the card keeps its own words either way.
+   */
+  async status(
+    userId: string,
+    cardId: string,
+  ): Promise<{ status: 'none' | 'ok' | 'changed' | 'unavailable'; openUrl: string | null; current: { text: string; label: string } | null }> {
+    const c = await this.ownCard(userId, cardId);
+    const input = this.sourceInput(c);
+    if (!input || !c.sourceSnapshot) return { status: 'none', openUrl: null, current: null };
+    try {
+      const l = await this.load(userId, input);
+      const same = l.snapshot.textHash === c.sourceSnapshot.textHash;
+      return { status: same ? 'ok' : 'changed', openUrl: this.openUrl(c), current: same ? null : { text: l.snapshot.text, label: l.snapshot.label } };
+    } catch (e) {
+      if (e instanceof AppError && (e.getStatus() === 404 || e.getStatus() === 402 || e.getStatus() === 422))
+        return { status: 'unavailable', openUrl: null, current: null };
+      throw e;
+    }
+  }
+
+  /** `update` copies the current passage into the card (and, for a card nobody edited, its words); `keep` just accepts the card as it is. */
+  async refresh(userId: string, cardId: string, mode: 'update' | 'keep'): Promise<void> {
+    const c = await this.ownCard(userId, cardId);
+    const input = this.sourceInput(c);
+    if (!input) throw new AppError(409, 'no_source', 'This card has no source');
+    const l = await this.load(userId, input).catch(() => {
+      throw new AppError(409, 'source_unavailable', 'The source is not available anymore');
+    });
+    const draft = c.sourceKey && c.createdBy === 'rule' ? l.drafts.find((d) => d.key === c.sourceKey) : undefined;
+    const snapshot = mode === 'update' ? l.snapshot : { ...c.sourceSnapshot!, textHash: l.snapshot.textHash };
+    await this.db
+      .update(cards)
+      .set({ sourceSnapshot: snapshot, ...(mode === 'update' && draft ? { front: draft.front, back: draft.back } : {}), updatedAt: new Date() })
+      .where(eq(cards.id, c.id));
+  }
 }

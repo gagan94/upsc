@@ -229,8 +229,10 @@ export class CardsService {
     const c = await this.owned(this.db, userId, id);
     // A mistake card is bound to its question: only the wording and tags may change.
     const set: Partial<typeof cards.$inferInsert> = { updatedAt: new Date() };
-    if (patch.front !== undefined) set.front = patch.front;
-    if (patch.back !== undefined) set.back = patch.back;
+    if (patch.front !== undefined && patch.front !== c.front) set.front = patch.front;
+    if (patch.back !== undefined && patch.back !== c.back) set.back = patch.back;
+    // Words the student changed are theirs: a later "update from source" must not overwrite them.
+    if ((set.front !== undefined || set.back !== undefined) && c.createdBy === 'rule') set.createdBy = 'user';
     if (patch.tags !== undefined) set.tags = patch.tags;
     if (patch.type !== undefined && c.type !== 'mistake' && patch.type !== 'mistake') set.type = patch.type;
     if (patch.subjectNodeId !== undefined) set.subjectNodeId = patch.subjectNodeId;
