@@ -35,9 +35,9 @@ Parallelisation (when more developers join): streams A (Phases 2 + 8 content), B
 |---|---|
 | Phase 0, 1, 6 | Live |
 | Phase 2 Notes & Search (first version) | Merged to `main` and deployed |
-| Notes v2 (sections, saved passages, word search), lesson reader, Revision | Built on `claude/wizardly-goldberg-2h9gim`; tests and build pass; **not yet deployed** |
+| Notes v2 (sections, saved passages, word search), lesson reader, Revision | **Live** (deployed 2027-01-02 from `claude/wizardly-goldberg-2h9gim`, not merged to `main`) |
 | Phase 2 Current Affairs | Built on `claude/current-affairs`; **not merged**. Its migrations are numbered 0012-0013, which now clash with Notes v2: regenerate them after the new migrations when merging |
-| Phase 8 Learn | Being built next (ahead of Phases 3-5), with sample data |
+| Phase 8 Learn | First slice **live** with sample data (`plans/2027-01-02-learn-v1.md`); video, quizzes, locks, admin authoring, offline still to do |
 | Phases 3, 4 (Mains, progress), 5, 7, 9 | Not started (Phase 3 has a draft plan) |
 
 Revision features that wait on these areas are listed in `docs/superpowers/revision-followups.md`.
