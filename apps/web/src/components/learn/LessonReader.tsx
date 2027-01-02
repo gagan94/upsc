@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ProgressBar } from "@/components/home/ProgressBar";
 import { AddToRevisionDialog } from "@/components/revision/AddToRevisionDialog";
 import { SaveToNotesDialog, type SourceSelection } from "@/components/notes/SaveToNotesDialog";
 import { LessonComplete } from "@/components/learn/LessonComplete";
@@ -104,7 +105,10 @@ export function LessonReader({ lesson, focusSection, focusBlock }: { lesson: Les
   const [saved, setSaved] = useState<string | null>(null);
   const [revise, setRevise] = useState<number | null>(null);
   const sections = sectionOfEachBlock(lesson.blocks);
-  useReadingProgress(lesson.id, lesson.progress?.status === "completed");
+  const live = useReadingProgress(lesson.id, lesson.progress?.status === "completed");
+  const progress = live ?? lesson.progress;
+  const total = Math.max(1, lesson.sections.length);
+  const contents = lesson.sections.filter((s) => s.heading);
 
   const onSelect = useCallback(() => {
     if (!rootRef.current) return;
@@ -151,11 +155,37 @@ export function LessonReader({ lesson, focusSection, focusBlock }: { lesson: Les
         </Link>
         {lesson.topic ? <> {" › "}{lesson.topic.title}</> : null}
       </nav>
+      <Link href={`/learn/${lesson.subject.slug}#module-${lesson.module.id}`} className="w-fit text-sm font-semibold text-primary">
+        ← Back to module
+      </Link>
       <header>
         <h1 className="text-2xl font-bold text-text">{lesson.title}</h1>
         <p className="mt-1 text-sm text-muted">{lesson.module.title}</p>
         <p className="mt-2 text-xs text-muted">Select any text to save it to your notes, or tap Save beside a paragraph.</p>
       </header>
+
+      {progress ? (
+        <div className="flex flex-col gap-1">
+          <ProgressBar percent={progress.pct} label="Lesson progress" />
+          <p className="text-xs text-muted">
+            {progress.status === "completed" ? "Completed" : `${progress.pct}% read · Section ${Math.min(progress.lastSection + 1, total)} of ${total}`}
+          </p>
+        </div>
+      ) : null}
+      {contents.length > 1 ? (
+        <nav aria-label="Contents" className="rounded-card border border-border bg-surface p-3">
+          <p className="text-sm font-semibold text-text">Contents</p>
+          <ol className="mt-1 flex flex-col gap-1">
+            {contents.map((s) => (
+              <li key={s.index}>
+                <a href={`#section-${s.index}`} className="text-sm text-primary hover:underline">
+                  {s.heading}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      ) : null}
 
       <div className="flex flex-col gap-3">
         {lesson.blocks.map((b) => (

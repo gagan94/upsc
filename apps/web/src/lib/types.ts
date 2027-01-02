@@ -874,7 +874,7 @@ export interface LearnProgress {
 }
 export interface ModuleRecap {
   module: { id: string; title: string };
-  subject: { slug: string; title: string };
+  subject: { slug: string; title: string; syllabusNodeId: string };
   lessons: { id: string; title: string; status: LessonState["status"]; pct: number; cards: number; due: number }[];
   completed: number;
   total: number;

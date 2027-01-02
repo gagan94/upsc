@@ -28,7 +28,7 @@ describe("SubjectPage", () => {
     render(await SubjectPage(props));
     expect(serverApi).toHaveBeenCalledWith("/learn/subjects/indian-polity");
     expect(screen.getByRole("heading", { level: 1, name: "Indian Polity" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Making of the Constitution/ })).toHaveAttribute("href", "/learn/lessons/l1");
+    expect(screen.getByRole("link", { name: "Making of the Constitution" })).toHaveAttribute("href", "/learn/lessons/l1");
     expect(screen.getByText("8 min")).toBeInTheDocument();
   });
   it("shows locked lessons without links", async () => {
@@ -36,6 +36,7 @@ describe("SubjectPage", () => {
     render(await SubjectPage(props));
     expect(screen.queryByRole("link", { name: /Making of the Constitution/ })).toBeNull();
     expect(screen.getByText("Locked")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Start:/ })).toBeNull();
   });
   it("not-found for an unknown subject, retry on a server error", async () => {
     serverApi.mockRejectedValueOnce(new ApiError(404, "not_found", "x"));

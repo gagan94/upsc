@@ -31,6 +31,6 @@ export class LearnController {
 
   @Get('modules/:id/recap')
   recap(@CurrentUser() user: UserView, @Param('id') moduleId: string) {
-    return this.learn.recap(user.id, parse(id, moduleId));
+    return this.learn.recap(user.id, parse(id, moduleId), user.timezone);
   }
 }

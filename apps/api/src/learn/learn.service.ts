@@ -8,6 +8,7 @@ import { DB, Db } from '../db/db.module';
 import { activities, lessons, modules, subjects } from '../db/schema';
 import { lessonProgress } from '../db/schema/learn';
 import { loadLessonForSource } from '../notes/lesson-source';
+import { startOfLocalDay } from '../revision/time';
 import { lessonStates, NOT_STARTED, type LessonState } from './progress';
 
 /** Published lessons of published modules and subjects: what counts towards progress. */
@@ -46,7 +47,10 @@ export class LearnService {
     return { continue: recent.rows[0] ?? null, subjects: counts.rows };
   }
 
-  /** Records that the student reached a section. Progress only ever grows. */
+  /**
+   * Records that the student reached a section. Progress only ever grows, and reading alone never shows 100%:
+   * the last step is marking the lesson complete.
+   */
   async read(userId: string, activityId: string, section: number): Promise<LessonState> {
     const total = await this.sectionCount(userId, activityId);
     if (section >= total) throw new AppError(400, 'validation_failed', 'section: this lesson has no such section');
@@ -54,13 +58,13 @@ export class LearnService {
     const seen = sql`(SELECT COALESCE(array_agg(DISTINCT x ORDER BY x), '{}') FROM unnest(learn.lesson_progress.sections_seen || ${section}::int) AS x)`;
     const [row] = await this.db
       .insert(lessonProgress)
-      .values({ userId, activityId, sectionsSeen: [section], lastSection: section, progressPct: Math.round(100 / total) })
+      .values({ userId, activityId, sectionsSeen: [section], lastSection: section, progressPct: Math.round(100 / (total + 1)) })
       .onConflictDoUpdate({
         target: [lessonProgress.userId, lessonProgress.activityId],
         set: {
           sectionsSeen: seen,
           lastSection: section,
-          progressPct: sql`GREATEST(learn.lesson_progress.progress_pct, LEAST(100, ROUND(100.0 * cardinality(${seen}) / ${total})::int))`,
+          progressPct: sql`GREATEST(learn.lesson_progress.progress_pct, LEAST(100, ROUND(100.0 * cardinality(${seen}) / ${total + 1})::int))`,
           updatedAt: new Date(),
         },
       })
@@ -83,9 +87,11 @@ export class LearnService {
   }
 
   /** A module at a glance: each lesson's state and its revision cards, and where to go next. */
-  async recap(userId: string, moduleId: string) {
+  async recap(userId: string, moduleId: string, tz: string, now = new Date()) {
+    // "Due" means the same as on the Revision page: by the end of the student's day.
+    const tomorrow = startOfLocalDay(now, tz, 1);
     const [m] = await this.db
-      .select({ id: modules.id, title: modules.title, order: modules.order, subjectId: subjects.id, slug: subjects.slug, subjectTitle: subjects.title })
+      .select({ id: modules.id, title: modules.title, order: modules.order, subjectId: subjects.id, slug: subjects.slug, subjectTitle: subjects.title, node: subjects.syllabusNodeId })
       .from(modules)
       .innerJoin(subjects, and(eq(subjects.id, modules.subjectId), eq(subjects.status, 'published')))
       .where(and(eq(modules.id, moduleId), eq(modules.status, 'published')));
@@ -96,7 +102,7 @@ export class LearnService {
     const counts = await this.db.execute(sql`
       SELECT c.source_ref->>'parentId' AS "lessonId",
              COUNT(*)::int AS cards,
-             COUNT(*) FILTER (WHERE cs.due_at <= now() AND c.state <> 'suspended')::int AS due
+             COUNT(*) FILTER (WHERE cs.due_at < ${tomorrow.toISOString()}::timestamptz AND c.state <> 'suspended')::int AS due
       FROM revision.cards c
       LEFT JOIN revision.card_schedule cs ON cs.card_id = c.id
       WHERE c.user_id = ${userId} AND c.source_type = 'lesson' AND c.deleted_at IS NULL AND c.state <> 'archived'
@@ -110,7 +116,7 @@ export class LearnService {
     const next = rows.find((r) => r.moduleOrder > m.order);
     return {
       module: { id: m.id, title: m.title },
-      subject: { slug: m.slug, title: m.subjectTitle },
+      subject: { slug: m.slug, title: m.subjectTitle, syllabusNodeId: m.node },
       lessons: list,
       completed: list.filter((l) => l.status === 'completed').length,
       total: list.length,

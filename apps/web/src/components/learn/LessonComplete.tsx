@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ProgressBar } from "@/components/home/ProgressBar";
 import { AddToRevisionButton } from "@/components/revision/AddToRevisionButton";
 import { AddToRevisionDialog, type SourceChoice } from "@/components/revision/AddToRevisionDialog";
 import { apiFetch } from "@/lib/api";
+import type { ModuleRecap } from "@/lib/types";
 
 /** The end of a lesson: mark it complete (optionally making revision cards), then move on. */
 export function LessonComplete({
@@ -26,6 +28,21 @@ export function LessonComplete({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const [recap, setRecap] = useState<Pick<ModuleRecap, "completed" | "total" | "subject"> | null>(null);
+  useEffect(() => {
+    if (!finished) return;
+    let live = true;
+    // An extra: if it cannot be loaded, the next steps below still work.
+    void Promise.resolve(apiFetch<ModuleRecap>(`/learn/modules/${moduleId}/recap`))
+      .then((r) => {
+        if (live && r?.total) setRecap(r);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [finished, moduleId]);
+
   const complete = async () => {
     setBusy(true);
     setFailed(false);
@@ -45,8 +62,21 @@ export function LessonComplete({
       <h2 id="lesson-done" className="text-sm font-semibold text-text">
         {finished ? "Lesson complete" : "Finished this lesson?"}
       </h2>
+      {finished && recap ? (
+        <div className="flex flex-col gap-1">
+          <ProgressBar percent={Math.round((100 * recap.completed) / recap.total)} label="Module progress" />
+          <p className="text-xs text-muted">
+            {recap.completed} of {recap.total} lessons in this module done
+          </p>
+        </div>
+      ) : null}
       {finished ? (
         <div className="flex flex-wrap items-center gap-3">
+          {recap ? (
+            <Link href={`/prelims/new?subject=${recap.subject.syllabusNodeId}`} className="text-sm font-semibold text-primary">
+              Practise this subject
+            </Link>
+          ) : null}
           <AddToRevisionButton label="Add to revision" className="rounded-control border border-border px-4 py-2 text-sm font-semibold text-primary" choices={choices} />
           <Link href={`/learn/modules/${moduleId}`} className="text-sm font-semibold text-primary">
             Module recap

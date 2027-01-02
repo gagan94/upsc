@@ -1,3 +1,4 @@
+import { startOfLocalDay } from '../revision/time';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { createTestApp } from '../../test/app';
@@ -62,13 +63,13 @@ describe('learn progress', () => {
 
   it('records sections read, keeping the furthest progress, and offers to continue', async () => {
     const first = await call('put', `/learn/lessons/${a1}/progress`, 's-1', { section: 1 });
-    expect(first.body.progress).toEqual({ status: 'in_progress', pct: 50, lastSection: 1 });
+    expect(first.body.progress).toEqual({ status: 'in_progress', pct: 33, lastSection: 1 });
     const again = await call('put', `/learn/lessons/${a1}/progress`, 's-1', { section: 1 });
-    expect(again.body.progress.pct).toBe(50);
+    expect(again.body.progress.pct).toBe(33);
     const back = await call('put', `/learn/lessons/${a1}/progress`, 's-1', { section: 0 });
-    expect(back.body.progress).toEqual({ status: 'in_progress', pct: 100, lastSection: 0 });
+    expect(back.body.progress).toEqual({ status: 'in_progress', pct: 67, lastSection: 0 });
     const p = await call('get', '/learn/progress', 's-1');
-    expect(p.body.continue).toEqual({ lessonId: a1, title: 'One', subject: 'Polity', module: 'Making', pct: 100, section: 0 });
+    expect(p.body.continue).toEqual({ lessonId: a1, title: 'One', subject: 'Polity', module: 'Making', pct: 67, section: 0 });
     expect(p.body.subjects[0]).toMatchObject({ completed: 0, started: 1 });
   });
 
@@ -96,7 +97,7 @@ describe('learn progress', () => {
     const mine = await call('get', '/learn/subjects/polity', 's-4');
     expect(mine.body.modules[0].lessons.map((l: { status: string }) => l.status)).toEqual(['completed', 'in_progress']);
     const lesson = await call('get', `/learn/lessons/${a2}`, 's-4');
-    expect(lesson.body.lesson.progress).toEqual({ status: 'in_progress', pct: 50, lastSection: 0 });
+    expect(lesson.body.lesson.progress).toEqual({ status: 'in_progress', pct: 33, lastSection: 0 });
     const other = await call('get', '/learn/subjects/polity', 's-5');
     expect(other.body.modules[0].lessons.map((l: { status: string }) => l.status)).toEqual(['not_started', 'not_started']);
   });
@@ -112,14 +113,16 @@ describe('learn progress', () => {
     };
     await addCard(a1, new Date('2020-01-01T00:00:00Z'));
     await addCard(a1, new Date('2099-01-01T00:00:00Z'));
+    // Due later today: the Revision page counts it, so the recap does too.
+    await addCard(a2, new Date(startOfLocalDay(new Date(), 'Asia/Kolkata', 1).getTime() - 1000));
     const r = await call('get', `/learn/modules/${m1}/recap`, 's-6');
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({
       module: { id: m1, title: 'Making' },
-      subject: { slug: 'polity', title: 'Polity' },
+      subject: { slug: 'polity', title: 'Polity', syllabusNodeId: expect.any(String) },
       completed: 1,
       total: 2,
-      revision: { cards: 2, due: 1 },
+      revision: { cards: 3, due: 2 },
       nextModule: { id: m2, title: 'Rights', firstLessonId: a3 },
     });
     expect(r.body.lessons[0]).toEqual({ id: a1, title: 'One', status: 'completed', pct: 100, cards: 2, due: 1 });

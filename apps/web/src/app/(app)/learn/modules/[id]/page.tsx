@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ProgressBar } from "@/components/home/ProgressBar";
+import { RecapActions } from "@/components/learn/RecapActions";
 import { ReviseLessonButton } from "@/components/learn/ReviseLessonButton";
 import { ApiError } from "@/lib/api";
 import { plural } from "@/lib/revision";
@@ -73,6 +74,7 @@ export default async function ModuleRecapPage({ params }: { params: Promise<{ id
           </li>
         ))}
       </ul>
+      <RecapActions lessons={lessons} syllabusNodeId={subject.syllabusNodeId} />
       {nextModule ? (
         <Link href={`/learn/lessons/${nextModule.firstLessonId}`} className="text-sm font-semibold text-primary">
           Next module: {nextModule.title} →

@@ -70,7 +70,16 @@ describe("LessonReader", () => {
     expect(screen.getByText("Key points")).toBeInTheDocument();
     expect(screen.getByText("Enforced 26 January 1950")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Preamble →" })).toHaveAttribute("href", "/learn/lessons/lesson-2");
-    expect(screen.queryByRole("link", { name: /←/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /← (?!Back)/ })).toBeNull();
+  });
+
+  it("shows how far the student has read, a contents list and the way back to the module", () => {
+    render(<LessonReader lesson={lesson({ progress: { status: "in_progress", pct: 33, lastSection: 1 } })} />);
+    expect(screen.getByRole("progressbar", { name: "Lesson progress" })).toHaveAttribute("aria-valuenow", "33");
+    expect(screen.getByText("33% read · Section 2 of 2")).toBeInTheDocument();
+    const contents = screen.getByRole("navigation", { name: "Contents" });
+    expect(within(contents).getByRole("link", { name: "Adoption" })).toHaveAttribute("href", "#section-1");
+    expect(screen.getByRole("link", { name: "← Back to module" })).toHaveAttribute("href", "/learn/indian-polity#module-m1");
   });
 
   it("renders text as text, never as HTML", () => {

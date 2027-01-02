@@ -37,6 +37,16 @@ describe("LearnHome", () => {
     expect(titles()).toEqual(["Geography"]);
   });
 
+  it("searches subjects by name and narrows them by GS paper", () => {
+    const list = [{ ...subjects[0], gsPaper: "GS II" }, subjects[1], subjects[2]];
+    render(<LearnHome subjects={list} progress={progress} />);
+    fireEvent.change(screen.getByLabelText("Search subjects"), { target: { value: " hist " } });
+    expect(titles()).toEqual(["History"]);
+    fireEvent.change(screen.getByLabelText("Search subjects"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("GS paper"), { target: { value: "GS II" } });
+    expect(titles()).toEqual(["Polity"]);
+  });
+
   it("without progress it still lists every subject, with no filters or continue card", () => {
     render(<LearnHome subjects={subjects} progress={null} />);
     expect(titles()).toHaveLength(3);

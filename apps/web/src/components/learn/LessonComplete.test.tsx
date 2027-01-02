@@ -32,7 +32,15 @@ describe("LessonComplete", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Add to revision" }));
     fireEvent.click(screen.getByRole("button", { name: "Mark complete" }));
     await screen.findByText("Lesson complete");
-    expect(paths()).toEqual(["/learn/lessons/l1/complete"]);
+    expect(paths()).not.toContain("/revision/from-source");
+  });
+
+  it("shows how much of the module is done and offers practice", async () => {
+    apiFetch.mockImplementation(async (path: string) => (path === "/learn/modules/m1/recap" ? { completed: 2, total: 4, subject: { syllabusNodeId: "node-1" } } : {}));
+    render(<LessonComplete {...props} done choices={[]} />);
+    expect(await screen.findByText("2 of 4 lessons in this module done")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Module progress" })).toHaveAttribute("aria-valuenow", "50");
+    expect(screen.getByRole("link", { name: "Practise this subject" })).toHaveAttribute("href", "/prelims/new?subject=node-1");
   });
 
   it("says so and stays unfinished when saving fails", async () => {

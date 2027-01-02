@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { SubjectOutline } from "@/components/learn/SubjectOutline";
 import { ApiError } from "@/lib/api";
 import { serverApi } from "@/lib/server-api";
 import type { SubjectDetail } from "@/lib/types";
@@ -46,40 +47,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ slug: 
           <p className="font-semibold text-text">No lessons yet</p>
         </div>
       ) : (
-        modules.map((m) => (
-          <section key={m.id} aria-labelledby={`m-${m.id}`} className="rounded-card border border-border bg-surface p-4">
-            <h2 id={`m-${m.id}`} className="text-lg font-bold text-text">
-              {m.title}
-            </h2>
-            {subject.locked ? null : (
-              <Link href={`/learn/modules/${m.id}`} className="text-xs font-semibold text-primary hover:underline">
-                Module recap
-              </Link>
-            )}
-            {m.summary ? <p className="mt-1 text-sm text-muted">{m.summary}</p> : null}
-            <ul className="mt-2 flex flex-col gap-1">
-              {m.lessons.map((l) => (
-                <li key={l.id}>
-                  {subject.locked ? (
-                    <span className="text-sm text-muted">
-                      {l.title} <span className="text-[11px]">Locked</span>
-                    </span>
-                  ) : (
-                    <Link href={`/learn/lessons/${l.id}`} className="text-sm font-semibold text-primary hover:underline">
-                      {l.title}
-                      {l.estMinutes ? <span className="ml-2 text-xs font-normal text-muted">{l.estMinutes} min</span> : null}
-                    </Link>
-                  )}
-                  {l.status === "completed" ? (
-                    <span className="ml-2 text-xs font-semibold text-text">✓ Done</span>
-                  ) : l.status === "in_progress" ? (
-                    <span className="ml-2 text-xs text-muted">{l.pct}% read</span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        <SubjectOutline data={data} />
       )}
     </div>
   );
