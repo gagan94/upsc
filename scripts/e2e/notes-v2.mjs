@@ -134,11 +134,10 @@ scenario("a", "Student: sections, saved passages and word search", (s) => {
   s.step("create a note, add a second section, type in each, and see both autosave", async ({ page }) => {
     await page.goto("/notes");
     await page.getByRole("button", { name: "New note" }).first().click();
-    const dlg = page.getByRole("dialog", { name: "New note" });
-    await dlg.getByLabel("Title").fill(title);
-    await dlg.getByRole("button", { name: "Create note" }).click();
     await page.waitForURL(/\/notes\/[0-9a-f-]{36}/);
-    noteUrl = page.url();
+    noteUrl = page.url().split("?")[0];
+    await page.getByLabel("Title", { exact: true }).fill(title);
+    await page.getByLabel("Title", { exact: true }).blur();
     await page.getByRole("button", { name: "Add section" }).click();
     await see(page.getByLabel("Section 2 title"), "section 2");
     await page.getByLabel("Section 2 title").fill("Ideas");

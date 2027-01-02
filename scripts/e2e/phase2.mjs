@@ -125,11 +125,10 @@ scenario("a", "Student: notes, autosave, trash and search", (s) => {
   s.step("create a note, type, and see it autosave", async ({ page }) => {
     await page.goto("/notes");
     await page.getByRole("button", { name: "New note" }).first().click();
-    const dlg = page.getByRole("dialog", { name: "New note" });
-    await dlg.getByLabel("Title").fill(title);
-    await dlg.getByRole("button", { name: "Create note" }).click();
     await page.waitForURL(/\/notes\/[0-9a-f-]{36}/);
-    noteUrl = page.url();
+    noteUrl = page.url().split("?")[0];
+    await page.getByLabel("Title", { exact: true }).fill(title);
+    await page.getByLabel("Title", { exact: true }).blur();
     const body = page.getByRole("textbox", { name: "Note body" });
     await see(body, "editor body");
     await body.click();

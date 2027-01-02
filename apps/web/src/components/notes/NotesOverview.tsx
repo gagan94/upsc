@@ -1,14 +1,14 @@
 "use client";
 
+import { Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { NewNoteDialog } from "@/components/notes/NewNoteDialog";
 import { NotesFiltersDialog } from "@/components/notes/NotesFiltersDialog";
 import { NoteRow } from "@/components/notes/NoteRow";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
+import { controlClass, Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { apiFetch } from "@/lib/api";
 import { isNoteSort, notesQueryString, type NotesQuery } from "@/lib/notes-views";
@@ -45,7 +45,8 @@ export function NotesOverview({
   const [toast, setToast] = useState<Toast | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [addingBook, setAddingBook] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState(query.q ?? "");
   const [moveTo, setMoveTo] = useState("");
@@ -124,8 +125,30 @@ export function NotesOverview({
     run(async () => {
       await apiFetch("/notebooks", { method: "POST", body: JSON.stringify({ name: newBook.trim() }) });
       setNewBook("");
+      setAddingBook(false);
       await reload();
     }, "We couldn't create that notebook (the name may already exist).");
+
+  /** One click: make the note where the student is looking, then name it in the editor. */
+  const newNote = async () => {
+    if (creating) return;
+    setCreating(true);
+    setError(null);
+    const notebookId = query.notebook ?? notebooks.find((n) => n.name === "Unfiled")?.id ?? notebooks[0]?.id;
+    try {
+      const { note } = await apiFetch<{ note: { id: string } }>("/notes", { method: "POST", body: JSON.stringify(notebookId ? { notebookId } : {}) });
+      router.push(`/notes/${note.id}?new=1`);
+    } catch {
+      setError("We couldn't create the note. Please try again.");
+      setCreating(false);
+    }
+  };
+  const newNoteButton = (className = "") => (
+    <Button className={className} loading={creating} onClick={() => void newNote()}>
+      <Plus size={16} aria-hidden="true" />
+      New note
+    </Button>
+  );
 
   const latest = !filtered ? notes[0] : undefined;
   const sortValue = query.sort ?? "updated";
@@ -134,7 +157,7 @@ export function NotesOverview({
     <div className="flex flex-col gap-4">
       {compact ? (
         <div className="flex justify-end">
-          <Button onClick={() => setDialog(true)}>New note</Button>
+          {newNoteButton()}
         </div>
       ) : (
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -143,10 +166,11 @@ export function NotesOverview({
             <p className="mt-1 text-sm text-muted">Your explanations and saved sources, together.</p>
           </div>
           <div className="flex gap-2">
-            <Link href="/notes/trash" className="rounded-control border border-border bg-surface px-4 py-2 text-sm font-semibold text-text">
+            <Link href="/notes/trash" className="inline-flex items-center gap-2 rounded-control border border-border bg-surface px-4 py-2 text-sm font-semibold text-text hover:bg-bg">
+              <Trash2 size={16} aria-hidden="true" />
               Trash
             </Link>
-            <Button onClick={() => setDialog(true)}>New note</Button>
+            {newNoteButton()}
           </div>
         </div>
       )}
@@ -180,48 +204,93 @@ export function NotesOverview({
               <span aria-label={`${b.noteCount} notes`}>{b.noteCount}</span>
             </Link>
           ))}
-          <form
-            className="mt-2 flex flex-col gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (newBook.trim()) void createBook();
-            }}
-          >
-            <Field label="New notebook" value={newBook} maxLength={60} onChange={(e) => setNewBook(e.target.value)} />
-            <Button type="submit" variant="secondary" size="sm" disabled={!newBook.trim()}>
-              Add notebook
-            </Button>
-          </form>
+          {addingBook ? (
+            <form
+              className="mt-2 flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (newBook.trim()) void createBook();
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                setAddingBook(false);
+                setNewBook("");
+              }}
+            >
+              <Field label="New notebook" value={newBook} maxLength={60} autoFocus placeholder="Notebook name" onChange={(e) => setNewBook(e.target.value)} />
+              <div className="flex gap-2">
+                <Button type="submit" size="sm" disabled={!newBook.trim()} loading={busy}>
+                  Create
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setAddingBook(false);
+                    setNewBook("");
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <button type="button" onClick={() => setAddingBook(true)} className="mt-1 flex items-center gap-1.5 rounded-control px-3 py-1.5 text-left text-sm font-semibold text-primary hover:bg-bg">
+              <Plus size={14} aria-hidden="true" />
+              New notebook
+            </button>
+          )}
         </nav>
         )}
 
         <div className="flex flex-col gap-3">
           <form
-            className="flex flex-wrap items-end gap-2"
+            role="search"
+            className="flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               go({ ...query, q: search.trim() || undefined, cursor: undefined });
             }}
           >
-            <div className="min-w-[12rem] flex-1">
-              <Field label="Search notes" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <div className="relative min-w-[14rem] flex-1">
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                aria-label="Search notes"
+                placeholder="Search notes"
+                enterKeyHint="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={`${controlClass} h-10 pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden`}
+              />
+              {search ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearch("");
+                    if (query.q) go({ ...query, q: undefined, cursor: undefined });
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-control p-1 text-muted hover:bg-bg hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              ) : null}
             </div>
-            <Select
-              label="Sort by"
-              value={sortValue}
-              onChange={(e) => go({ ...query, sort: isNoteSort(e.target.value) ? e.target.value : undefined, cursor: undefined })}
-              options={[
-                { value: "updated", label: "Recently updated" },
-                { value: "created", label: "Recently created" },
-                { value: "title", label: "Title A–Z" },
-              ]}
-            />
-            <Button type="submit" variant="secondary">
-              Search
-            </Button>
-            <Button variant="secondary" onClick={() => setFiltersOpen(true)}>
+            <Button variant="secondary" className="h-10" onClick={() => setFiltersOpen(true)}>
+              <SlidersHorizontal size={16} aria-hidden="true" />
               Filters
             </Button>
+            <select
+              aria-label="Sort by"
+              value={sortValue}
+              onChange={(e) => go({ ...query, sort: isNoteSort(e.target.value) ? e.target.value : undefined, cursor: undefined })}
+              className={`${controlClass} h-10 !w-auto`}
+            >
+              <option value="updated">Recently updated</option>
+              <option value="created">Recently created</option>
+              <option value="title">Title A–Z</option>
+            </select>
           </form>
 
           {query.tag || query.q || query.subject || query.topic || query.hasSources ? (
@@ -271,11 +340,7 @@ export function NotesOverview({
             <div className="rounded-card border border-border bg-surface p-6 text-center">
               <p className="text-base font-semibold text-text">{filtered ? "No notes match these filters" : "No notes yet"}</p>
               <p className="mt-1 text-sm text-muted">{filtered ? "Try a different search or clear the filters." : "Write your first note to get started."}</p>
-              {!filtered ? (
-                <Button className="mt-3" onClick={() => setDialog(true)}>
-                  New note
-                </Button>
-              ) : null}
+              {!filtered ? newNoteButton("mt-3") : null}
             </div>
           ) : (
             <ul className="flex flex-col gap-2" aria-label="Your notes">
@@ -306,7 +371,6 @@ export function NotesOverview({
         </div>
       </div>
       {filtersOpen ? <NotesFiltersDialog open onClose={() => setFiltersOpen(false)} notebooks={notebooks} query={query} onApply={go} /> : null}
-      {dialog ? <NewNoteDialog open onClose={() => setDialog(false)} notebooks={notebooks} defaultNotebookId={query.notebook} /> : null}
     </div>
   );
 }

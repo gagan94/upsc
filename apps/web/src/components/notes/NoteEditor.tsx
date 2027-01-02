@@ -39,12 +39,15 @@ export function NoteEditor({
   notebooks,
   focusSectionId = null,
   focusSourceId = null,
+  isNew = false,
 }: {
   note: NoteDetail;
   notebooks: Notebook[];
   /** `?section=` from a search result or "Open" link: scrolled to and briefly highlighted. */
   focusSectionId?: string | null;
   focusSourceId?: string | null;
+  /** Just created with "New note": start by naming it. */
+  isNew?: boolean;
 }) {
   const router = useRouter();
   const auto = useNoteAutosave(note.id, note.version);
@@ -246,6 +249,8 @@ export function NoteEditor({
       <Field
         label="Title"
         value={title}
+        autoFocus={isNew}
+        onFocus={isNew ? (e) => e.currentTarget.select() : undefined}
         maxLength={200}
         onChange={(e) => {
           setTitle(e.target.value);

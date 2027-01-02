@@ -59,6 +59,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("NoteEditor for a brand new note", () => {
+  it("puts the cursor in the title with the placeholder name selected", () => {
+    render(<NoteEditor note={note({ title: "Untitled note" })} notebooks={notebooks} isNew />);
+    const title = screen.getByLabelText("Title") as HTMLInputElement;
+    expect(title).toHaveFocus();
+    expect(title.selectionEnd).toBe("Untitled note".length);
+  });
+
+  it("does not grab focus for an existing note", () => {
+    render(<NoteEditor note={note()} notebooks={notebooks} />);
+    expect(screen.getByLabelText("Title")).not.toHaveFocus();
+  });
+});
+
 describe("NoteEditor", () => {
   it("shows the saved state and sends nothing until something changes", () => {
     render(<NoteEditor note={note()} notebooks={notebooks} />);

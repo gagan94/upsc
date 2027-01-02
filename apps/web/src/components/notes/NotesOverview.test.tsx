@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "../planner/user-shim";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -46,27 +46,57 @@ describe("NotesOverview", () => {
     expect(screen.getByText("No notes yet")).toBeInTheDocument();
   });
 
-  it("search and sort push the right URL", async () => {
-    const user = userEvent;
+  it("searches on Enter, sorts, and clears the search", () => {
     render(<NotesOverview {...base} notes={[card("1")]} query={{ notebook: "nb-polity" }} />);
-    await user.type(screen.getByLabelText("Search notes"), " fed ");
-    await user.click(screen.getByRole("button", { name: "Search" }));
+    const box = screen.getByRole("searchbox", { name: "Search notes" });
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+    fireEvent.change(box, { target: { value: " fed " } });
+    fireEvent.submit(box.closest("form")!);
     expect(push).toHaveBeenLastCalledWith("/notes?notebook=nb-polity&q=fed");
-    await user.selectOptions(screen.getByLabelText("Sort by"), "Title A–Z");
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort by" }), { target: { value: "title" } });
     expect(push).toHaveBeenLastCalledWith("/notes?notebook=nb-polity&sort=title");
   });
 
-  it("New note posts the title and notebook and routes to the editor", async () => {
+  it("the clear button empties the box and drops the search from the list", () => {
+    render(<NotesOverview {...base} notes={[]} query={{ q: "fed", tag: "t" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("searchbox", { name: "Search notes" })).toHaveValue("");
+    expect(push).toHaveBeenLastCalledWith("/notes?tag=t");
+  });
+
+  it("New note creates a blank note at once and opens it ready to title", async () => {
     apiFetch.mockResolvedValue({ note: { id: "new1" } });
-    const user = userEvent;
     render(<NotesOverview {...base} notes={[card("1")]} />);
-    await user.click(screen.getByRole("button", { name: "New note" }));
-    const dialog = screen.getByRole("dialog", { name: "New note" });
-    await user.type(within(dialog).getByLabelText("Title"), "Fresh");
-    await user.click(within(dialog).getByRole("button", { name: "Create note" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/notes/new1"));
+    await userEvent.click(screen.getByRole("button", { name: "New note" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/notes/new1?new=1"));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(apiFetch.mock.calls[0][0]).toBe("/notes");
-    expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({ title: "Fresh", notebookId: "nb-unfiled" });
+    expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({ notebookId: "nb-unfiled" });
+  });
+
+  it("New note inside a notebook goes into that notebook, and says so if it fails", async () => {
+    apiFetch.mockRejectedValue(new Error("boom"));
+    render(<NotesOverview {...base} notes={[card("1")]} query={{ notebook: "nb-polity" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "New note" }));
+    expect(await screen.findByText("We couldn't create the note. Please try again.")).toBeInTheDocument();
+    expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({ notebookId: "nb-polity" });
+  });
+
+  it("New notebook is a link until used; Escape closes it and Enter creates it", async () => {
+    apiFetch.mockImplementation(async (p: string) => (p.startsWith("/notes") ? { notes: [], nextCursor: null } : { notebooks }));
+    render(<NotesOverview {...base} notes={[card("1")]} />);
+    expect(screen.queryByRole("textbox", { name: "New notebook" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "New notebook" }));
+    const name = screen.getByRole("textbox", { name: "New notebook" });
+    expect(name).toHaveFocus();
+    fireEvent.keyDown(name, { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "New notebook" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "New notebook" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "New notebook" }), { target: { value: " Essays " } });
+    fireEvent.submit(screen.getByRole("textbox", { name: "New notebook" }).closest("form")!);
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/notebooks", { method: "POST", body: JSON.stringify({ name: "Essays" }) }));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "New notebook" })).toBeNull());
   });
 
   it("delete shows Undo and Undo restores the note in place", async () => {
