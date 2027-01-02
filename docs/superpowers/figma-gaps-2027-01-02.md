@@ -12,13 +12,13 @@ missing actions and information, not pixel differences. Items that need video, h
 | Card editor (500:76698) | Choose first review date; Add another card; handwritten page (later area) |
 | Schedule dialog (500:76701) | Today / Tomorrow / 3 days / 7 days shortcuts (ours is a date field) |
 | Trends (513:80699) | List of difficult items with "Revisit card" |
-| Learn home (128:8481) | Search subjects; GS paper filter |
-| Subject (129:10876) | Overview/Modules/Grades/Resources tabs; module side list; module progress bar; "Resume next item"; quizzes and locks (later area) |
-| Lesson reader (478:76736) | Progress bar with "Section x of y"; Contents; Back to module; Watch, offline, annotations, Ask AI (later area) |
-| Lesson complete (479:74551) | Required-lesson progress bar; Practise PYQs (later area) |
-| Module recap (479:74553) | Continue learning; Practise this module; Review notes |
+| Subject (129:10876) | Overview/Modules/Grades/Resources tabs; quizzes and locks (later area) |
+| Lesson reader (478:76736) | Watch, offline, annotations, Ask AI (later area) |
 | Notes list (129:12554) | Download notes, handwritten notes (later area) |
 | Note editor (500:76336) | Download note, Ask AI (later area); "Save & add to revision" (ours autosaves) |
+
+Closed later on 2027-01-02: Learn home search and GS paper filter, subject progress and module list, lesson progress and
+contents, lesson-complete progress and practice link, module recap actions. "Practise" links open Prelims practice for the subject.
 
 Not compared: Cards saved, Pause, Source unavailable / Source changed dialogs, Home widget, new-learner Learn home,
 Learn revision queue and session frames.
