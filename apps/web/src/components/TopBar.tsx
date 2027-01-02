@@ -51,7 +51,7 @@ export const TopBar = forwardRef<HTMLButtonElement, Props>(function TopBar(
 
   return (
     <>
-      <header className="flex min-h-20 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2 sm:gap-3 sm:px-4 md:px-6">
+      <header className="flex min-h-20 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2 sm:flex-nowrap sm:gap-3 sm:px-4 md:px-6">
         <button
           type="button"
           aria-label={navOpen ? "Close navigation" : "Open navigation"}
@@ -68,7 +68,7 @@ export const TopBar = forwardRef<HTMLButtonElement, Props>(function TopBar(
             Demo · UPSC preparation
           </span>
         </div>
-        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:flex-nowrap sm:gap-3">
           <SessionBar />
           <button
             ref={searchBtn}
