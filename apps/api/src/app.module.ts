@@ -14,6 +14,7 @@ import { MentorshipModule } from './mentorship/mentorship.module';
 import { NotesModule } from './notes/notes.module';
 import { RevisionModule } from './revision/revision.module';
 import { SearchModule } from './search/search.module';
+import { LearnModule } from './learn/learn.module';
 
 export { APP_CONFIG };
 
@@ -37,6 +38,7 @@ export class AppModule {
         NotesModule,
         RevisionModule,
         SearchModule,
+        LearnModule,
       ],
       controllers: [HealthController],
       providers: [{ provide: APP_CONFIG, useValue: config }],

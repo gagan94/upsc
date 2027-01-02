@@ -6,3 +6,4 @@ export * from './practice';
 export * from './mentorship';
 export * from './notes';
 export * from './revision';
+export * from './learn';

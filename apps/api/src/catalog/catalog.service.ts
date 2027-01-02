@@ -5,6 +5,7 @@ import type { FeatureKey } from '../billing/feature-keys';
 import { AppError } from '../common/errors';
 import { DB, Db } from '../db/db.module';
 import { activities, lessons, modules, subjects, syllabusNodes } from '../db/schema';
+import { lessonStates, NOT_STARTED, type LessonState } from '../learn/progress';
 import { loadLessonForSource } from '../notes/lesson-source';
 import { lessonSections } from './lesson-text';
 
@@ -116,11 +117,12 @@ export class CatalogService {
       .innerJoin(lessons, eq(lessons.activityId, activities.id))
       .where(and(eq(modules.subjectId, s.id), eq(modules.status, 'published')))
       .orderBy(asc(modules.order), asc(activities.order));
-    const mods: { id: string; title: string; summary: string; lessons: { id: string; title: string; estMinutes: number | null }[] }[] = [];
+    const states = await lessonStates(this.db, userId, rows.map((r) => r.id));
+    const mods: { id: string; title: string; summary: string; lessons: ({ id: string; title: string; estMinutes: number | null } & LessonState)[] }[] = [];
     for (const r of rows) {
       let m = mods.find((x) => x.id === r.moduleId);
       if (!m) mods.push((m = { id: r.moduleId, title: r.moduleTitle, summary: r.moduleSummary, lessons: [] }));
-      m.lessons.push({ id: r.id, title: r.title, estMinutes: r.estMinutes });
+      m.lessons.push({ id: r.id, title: r.title, estMinutes: r.estMinutes, ...(states.get(r.id) ?? NOT_STARTED) });
     }
     return { subject: { id: s.id, slug: s.slug, title: s.title, description: s.description, gsPaper: s.gsPaper, locked }, modules: mods };
   }
@@ -140,6 +142,7 @@ export class CatalogService {
       .where(and(eq(activities.moduleId, me.moduleId), eq(activities.type, 'lesson'), eq(activities.status, 'published')))
       .orderBy(asc(activities.order));
     const at = siblings.findIndex((x) => x.id === activityId);
+    const state = (await lessonStates(this.db, userId, [activityId])).get(activityId) ?? NOT_STARTED;
     return {
       lesson: {
         id: lesson.id,
@@ -148,6 +151,7 @@ export class CatalogService {
         subject: { id: lesson.subject.syllabusNodeId, slug: lesson.subject.slug, title: lesson.subject.title },
         module: lesson.module,
         topic: lesson.topic,
+        progress: state,
         blocks: lesson.blocks.map((b, index) => ({ ...(b as object), index })),
         sections: lessonSections(lesson.blocks).map((s) => ({ index: s.index, heading: s.heading })),
         previous: at > 0 ? siblings[at - 1] : null,

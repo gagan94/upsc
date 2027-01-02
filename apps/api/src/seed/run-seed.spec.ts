@@ -102,6 +102,7 @@ describe('runSeed', () => {
     notes: 6,
     notebooks: 8,
     revisionCards: 30,
+    lessonProgress: 3,
   };
 
   it('seeds the demo dataset and is idempotent', async () => {
