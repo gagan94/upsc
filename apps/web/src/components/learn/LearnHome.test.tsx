@@ -22,6 +22,11 @@ describe("LearnHome", () => {
     expect(screen.getByText("1 of 2 lessons done")).toBeInTheDocument();
   });
 
+  it("asks to finish a lesson that is fully read but not marked complete", () => {
+    render(<LearnHome subjects={subjects} progress={{ ...progress, continue: { ...progress.continue!, pct: 100 } }} />);
+    expect(screen.getByRole("link", { name: "Finish lesson" })).toHaveAttribute("href", "/learn/lessons/l3?section=1");
+  });
+
   it("filters subjects by how far the student is", () => {
     render(<LearnHome subjects={subjects} progress={progress} />);
     fireEvent.click(screen.getByRole("radio", { name: "In progress" }));

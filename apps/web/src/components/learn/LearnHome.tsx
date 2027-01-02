@@ -34,7 +34,7 @@ export function LearnHome({ subjects, progress }: { subjects: SubjectSummary[]; 
           </p>
           <ProgressBar percent={next.pct} label={`${next.title} progress`} />
           <Link href={`/learn/lessons/${next.lessonId}?section=${next.section}`} className="w-fit rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-text">
-            Resume reading
+            {next.pct >= 100 ? "Finish lesson" : "Resume reading"}
           </Link>
         </section>
       ) : null}
