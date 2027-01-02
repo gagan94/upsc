@@ -35,6 +35,8 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
   const [revealed, setRevealed] = useState(false);
   const [doneCount, setDoneCount] = useState(session.answered);
   const [error, setError] = useState<string | null>(null);
+  /** True once a send has actually failed, until one works again. */
+  const [offline, setOffline] = useState(false);
   const [lastSynced, setLastSynced] = useState(false);
   const seq = useRef(Math.floor(Date.now() / 1000) % 1_000_000);
   const shownAt = useRef(Date.now());
@@ -55,12 +57,16 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
         await apiFetch(`/revision/sessions/${session.id}/answer`, { method: "POST", body: JSON.stringify(a) });
       } catch (e) {
         // A rejected answer (not a network problem) must not block the ones behind it.
-        if (!(e instanceof ApiError) || e.status >= 500 || e.code === "network_error") return stop(false);
+        if (!(e instanceof ApiError) || e.status >= 500 || e.code === "network_error") {
+          setOffline(true);
+          return stop(false);
+        }
         if (e.code === "session_paused" || e.code === "session_closed") {
           setError(e.code === "session_paused" ? "This session is paused. Resume it from Revision." : "This session has ended.");
           return stop(false);
         }
       }
+      setOffline(false);
       const rest = queueRef.current.slice(1);
       queueRef.current = rest;
       setQueue(rest);
@@ -197,8 +203,10 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-card border border-border bg-surface p-8 text-center">
         <h1 className="text-xl font-bold text-text">{queue.length ? "Saving your answers…" : "All done"}</h1>
-        {queue.length ? <p className="text-sm text-muted">Waiting for a connection. Your answers are saved on this device.</p> : null}
-        {queue.length ? <Button onClick={() => void flush().then((ok) => ok && finish())}>Try again</Button> : <Button onClick={finish}>See results</Button>}
+        {queue.length && offline ? <p className="text-sm text-muted">Waiting for a connection. Your answers are saved on this device.</p> : null}
+        {queue.length && offline ? <Button onClick={() => void flush().then((ok) => ok && finish())}>Try again</Button> : null}
+        {queue.length && !offline ? <p className="text-sm text-muted">{queue.length} left to send. Keep this page open.</p> : null}
+        {!queue.length ? <Button onClick={finish}>See results</Button> : null}
       </div>
     );
   }
@@ -221,7 +229,7 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
         <div className="h-full bg-primary" style={{ width: `${session.total ? (doneCount / session.total) * 100 : 0}%` }} />
       </div>
 
-      {queue.length ? <Banner tone="warning">Saved on this device. We&apos;ll send {queue.length === 1 ? "it" : "them"} when you&apos;re back online.</Banner> : null}
+      {queue.length && offline ? <Banner tone="warning">Saved on this device. We&apos;ll send {queue.length === 1 ? "it" : "them"} when you&apos;re back online.</Banner> : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
 
       <Modal open={pausing} onClose={() => setPausing(false)} title="Pause session">

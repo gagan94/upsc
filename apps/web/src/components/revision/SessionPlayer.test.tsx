@@ -121,6 +121,16 @@ describe("SessionPlayer", () => {
     expect(apiFetch).toHaveBeenCalledTimes(2);
   });
 
+  it("does not claim to be offline while answers are simply on their way", async () => {
+    apiFetch.mockImplementation(() => new Promise(() => {}));
+    render(<SessionPlayer session={session([card("a", "Q one")])} />);
+    await rateWith(/Remembered/);
+    expect(await screen.findByRole("heading", { name: "Saving your answers…" })).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting for a connection/)).toBeNull();
+    expect(screen.queryByText(/back online/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
   it("can be ended early from the pause dialog", async () => {
     apiFetch.mockResolvedValue({});
     render(<SessionPlayer session={session([card("a", "Q one"), card("b", "Q two")])} />);
