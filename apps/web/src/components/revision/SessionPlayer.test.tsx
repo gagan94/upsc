@@ -90,6 +90,33 @@ describe("SessionPlayer", () => {
     expect(new Set(seqs).size).toBe(3);
   });
 
+  it("lets a card go after a second Forgot, so the session can always end", async () => {
+    apiFetch.mockResolvedValue({});
+    render(<SessionPlayer session={session([card("a", "Q one")])} />);
+    await rateWith(/Forgot/);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Show answer" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Show answer" }));
+    expect(screen.getByRole("button", { name: /Forgot/ })).toHaveTextContent("Try it another day");
+    fireEvent.click(screen.getByRole("button", { name: /Forgot/ }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/revision/session/sess-1/recap"));
+  });
+
+  it("counts a Forgot from before a reload", async () => {
+    apiFetch.mockResolvedValue({});
+    render(<SessionPlayer session={session([card("a", "Q one", { forgot: 1 })])} />);
+    await rateWith(/Forgot/);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/revision/session/sess-1/recap"));
+  });
+
+  it("can be ended early from the pause dialog", async () => {
+    apiFetch.mockResolvedValue({});
+    render(<SessionPlayer session={session([card("a", "Q one"), card("b", "Q two")])} />);
+    fireEvent.click(screen.getByRole("link", { name: /Pause/ }));
+    fireEvent.click(screen.getByRole("button", { name: "End session" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/revision/session/sess-1/recap"));
+    expect(apiFetch).toHaveBeenCalledWith("/revision/sessions/sess-1/finish", { method: "POST" });
+  });
+
   it("keeps answers on the device when the network is down, in order, and sends them later", async () => {
     apiFetch.mockRejectedValue(new ApiError(0, "network_error", "down"));
     render(<SessionPlayer session={session([card("a", "Q one"), card("b", "Q two"), card("c", "Q three")])} />);

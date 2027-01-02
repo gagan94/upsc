@@ -1,5 +1,6 @@
 "use client";
 
+import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -129,20 +130,29 @@ export function RevisionOverview({
         <>
           <section aria-label="Today" className="rounded-card border border-border bg-surface p-4">
             <p className="text-sm text-muted">Today</p>
-            <p className="mt-1 text-3xl font-bold text-text">{plural(today.toReview, "card")} to review</p>
-            <p className="mt-1 text-sm text-muted">
-              {today.overdue ? `${today.overdue} overdue · ` : ""}
-              {today.newCards} new · {today.doneToday} done today
-            </p>
+            {today.toReview === 0 && today.doneToday > 0 ? (
+              <>
+                <p className="mt-1 text-3xl font-bold text-text">Done for today</p>
+                <p className="mt-1 text-sm text-muted">
+                  ✓ {plural(today.doneToday, "card")} revised today.{scheduled.upcoming ? ` ${plural(scheduled.upcoming, "card")} coming up later.` : ""}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-3xl font-bold text-text">{plural(today.toReview, "card")} to review</p>
+                <p className="mt-1 text-sm text-muted">
+                  {today.overdue ? `${today.overdue} overdue · ` : ""}
+                  {today.newCards} new · {today.doneToday} done today
+                </p>
+              </>
+            )}
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button disabled={today.toReview === 0} onClick={() => setStart({})}>
-                Start revising
-              </Button>
+              {today.toReview > 0 ? <Button onClick={() => setStart({})}>Start revising</Button> : null}
               <Button variant="secondary" onClick={() => setStart({})}>
-                Choose cards
+                {today.toReview > 0 ? "Choose cards" : "Practise anyway"}
               </Button>
             </div>
-            {today.toReview === 0 ? <p className="mt-2 text-sm text-muted">You&apos;re all caught up. {scheduled.upcoming ? `${plural(scheduled.upcoming, "card")} coming up later.` : ""}</p> : null}
+            {today.toReview === 0 && today.doneToday === 0 ? <p className="mt-2 text-sm text-muted">You&apos;re all caught up. {scheduled.upcoming ? `${plural(scheduled.upcoming, "card")} coming up later.` : ""}</p> : null}
           </section>
 
           {mistakes.total > 0 ? (
@@ -207,25 +217,54 @@ export function RevisionOverview({
               className="mt-2 flex flex-wrap items-end gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                router.push(href(filter, { ...query, q: search.trim() || undefined }));
+                // A search looks through every card, whichever chip was selected.
+                const q = search.trim() || undefined;
+                router.push(href(q ? "all" : filter, { ...query, q }));
               }}
             >
-              <div className="min-w-[10rem] flex-1">
+              <div className="relative min-w-[14rem] flex-1">
                 <label htmlFor="rev-search" className="sr-only">
                   Search cards
                 </label>
-                <input id="rev-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search your cards" maxLength={100} className="w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-text" />
+                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <input
+                  id="rev-search"
+                  type="search"
+                  enterKeyHint="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search all your cards"
+                  maxLength={100}
+                  className="h-10 w-full rounded-control border border-border bg-surface pl-9 pr-9 text-sm text-text [&::-webkit-search-cancel-button]:hidden"
+                />
+                {search ? (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearch("");
+                      if (query.q) router.push(href(filter, { ...query, q: undefined }));
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-control p-1 text-muted hover:bg-bg hover:text-text"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
-              <Button type="submit" variant="secondary">
-                Search
-              </Button>
               <Select label="Card type" value={query.type ?? ""} onChange={(e) => router.push(href(filter, { ...query, type: e.target.value || undefined }))} options={CARD_TYPE_OPTIONS} />
               {overview.subjects.length ? (
                 <Select label="Subject" value={query.subject ?? ""} onChange={(e) => router.push(href(filter, { ...query, subject: e.target.value || undefined }))} options={[{ value: "", label: "All subjects" }, ...overview.subjects.map((s) => ({ value: s.id, label: s.title }))]} />
               ) : null}
             </form>
             {cards.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">{query.q || query.type || query.subject ? "No cards match." : "No cards here."}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
+                <p>{query.q || query.type || query.subject ? "No cards match." : filter === "today" ? "Nothing due today." : "No cards here."}</p>
+                {filter !== "all" ? (
+                  <button type="button" onClick={() => router.push(href("all", query))} className="font-semibold text-primary">
+                    Show all cards
+                  </button>
+                ) : null}
+              </div>
             ) : (
               <ul className="mt-2 flex flex-col gap-2">
                 {cards.map((c) => (

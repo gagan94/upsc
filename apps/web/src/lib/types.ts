@@ -790,6 +790,8 @@ export interface RevisionOverview {
 export interface SessionCard extends RevisionCard {
   answeredAt: string | null;
   rating: Rating | null;
+  /** Times rated Forgot in this session. */
+  forgot?: number;
 }
 export interface RevisionSession {
   id: string;

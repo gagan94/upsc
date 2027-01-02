@@ -58,7 +58,7 @@ describe("RevisionOverview", () => {
 
   it("says so when a filter has no cards", () => {
     render(<RevisionOverview overview={overview()} cards={[]} total={0} filter="today" />);
-    expect(screen.getByText("No cards here.")).toBeInTheDocument();
+    expect(screen.getByText("Nothing due today.")).toBeInTheDocument();
   });
 
   it("offers Continue for a paused session", () => {
@@ -89,11 +89,34 @@ describe("RevisionOverview", () => {
     expect(push).toHaveBeenCalledWith("/revision");
   });
 
+  it("searches all cards, not just the chosen chip", () => {
+    render(<RevisionOverview overview={overview()} cards={[]} total={0} filter="today" />);
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Search cards"), { target: { value: " indus " } });
+    fireEvent.submit(screen.getByRole("search"));
+    expect(push).toHaveBeenLastCalledWith("/revision?filter=all&q=indus");
+  });
+
+  it("clears a search back to every card", () => {
+    render(<RevisionOverview overview={overview()} cards={[]} total={0} filter="all" query={{ q: "indus" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(push).toHaveBeenLastCalledWith("/revision?filter=all");
+  });
+
+  it("says the day is done after the last card, and offers to show every card", () => {
+    render(<RevisionOverview overview={overview({ today: { due: 0, overdue: 0, newCards: 0, toReview: 0, doneToday: 2 }, scheduled: { total: 2, upcoming: 2 } })} cards={[]} total={0} filter="today" />);
+    expect(screen.getByText("Done for today")).toBeInTheDocument();
+    expect(screen.getByText(/2 cards revised today/)).toBeInTheDocument();
+    expect(screen.queryByText("0 cards to review")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show all cards" }));
+    expect(push).toHaveBeenLastCalledWith("/revision?filter=all");
+  });
+
   it("searches and filters by type and subject through the address", () => {
     render(<RevisionOverview overview={overview()} cards={[]} total={0} filter="overdue" query={{}} />);
     fireEvent.change(screen.getByLabelText("Search cards"), { target: { value: "federal" } });
     fireEvent.submit(screen.getByRole("search"));
-    expect(push).toHaveBeenLastCalledWith("/revision?filter=overdue&q=federal");
+    expect(push).toHaveBeenLastCalledWith("/revision?filter=all&q=federal");
     fireEvent.change(screen.getByLabelText("Card type"), { target: { value: "cloze" } });
     expect(push).toHaveBeenLastCalledWith("/revision?filter=overdue&type=cloze");
     fireEvent.change(screen.getByLabelText("Subject", { selector: "select" }), { target: { value: "sub" } });

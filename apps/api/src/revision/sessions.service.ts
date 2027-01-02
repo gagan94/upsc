@@ -20,6 +20,8 @@ import { subjectNodeAlias, topicNodeAlias } from './aliases';
 
 export const PAUSE_EXPIRY_MS = 24 * 3600_000;
 export const DEFAULT_PREFS = { dailyReviewLimit: 30, newLimit: 10 };
+/** A card forgotten this many times in one session leaves it, so a session can always end. It stays due. */
+export const MAX_FORGOT_PER_SESSION = 2;
 const ACTIVE_STATES = ['new', 'learning', 'review', 'relearning'] as const;
 
 export interface SessionConfig {
@@ -42,7 +44,7 @@ export interface SessionView {
   /** Rated "Forgot" at least once and still coming back this session. */
   remaining: number;
   currentCardId: string | null;
-  cards: (CardView & { answeredAt: string | null; rating: Rating | null })[];
+  cards: (CardView & { answeredAt: string | null; rating: Rating | null; forgot: number })[];
 }
 export interface AnswerResult {
   session: { id: string; status: SessionRow['status']; total: number; answered: number; remaining: number; currentCardId: string | null };
@@ -173,6 +175,16 @@ export class SessionsService {
     return s;
   }
 
+  /** How often each card of a session has been rated Forgot (undone ratings do not count). */
+  private async forgotten(ex: Db, sessionId: string): Promise<Map<string, number>> {
+    const rows = await ex
+      .select({ cardId: reviewLogs.cardId, n: sql<number>`count(*)::int` })
+      .from(reviewLogs)
+      .where(and(eq(reviewLogs.sessionId, sessionId), eq(reviewLogs.rating, 'again'), isNull(reviewLogs.undoneAt)))
+      .groupBy(reviewLogs.cardId);
+    return new Map(rows.map((r) => [r.cardId, r.n]));
+  }
+
   private progress(rows: { answeredAt: Date | null; ordinal: number; cardId: string }[]) {
     const open = rows.filter((r) => !r.answeredAt).sort((a, b) => a.ordinal - b.ordinal);
     return { total: rows.length, answered: rows.length - open.length, remaining: open.length, currentCardId: open[0]?.cardId ?? null };
@@ -190,13 +202,14 @@ export class SessionsService {
       .where(eq(sessionCards.sessionId, id))
       .orderBy(asc(sessionCards.ordinal));
     const p = this.progress(rows.map((r) => ({ answeredAt: r.answeredAt, ordinal: r.ordinal, cardId: r.card.id })));
+    const lapses = await this.forgotten(this.db, id);
     return {
       id: s.id,
       source: s.source,
       status: s.status,
       startedAt: s.startedAt.toISOString(),
       ...p,
-      cards: rows.map((r) => ({ ...toView(r), answeredAt: r.answeredAt?.toISOString() ?? null, rating: r.rating })),
+      cards: rows.map((r) => ({ ...toView(r), answeredAt: r.answeredAt?.toISOString() ?? null, rating: r.rating, forgot: lapses.get(r.card.id) ?? 0 })),
     };
   }
 
@@ -305,7 +318,7 @@ export class SessionsService {
         })
         .where(eq(cardSchedule.cardId, card.id));
       await t.update(cards).set({ state: next.state, updatedAt: now }).where(eq(cards.id, card.id));
-      if (input.rating === 'again') {
+      if (input.rating === 'again' && ((await this.forgotten(t, sessionId)).get(card.id) ?? 0) < MAX_FORGOT_PER_SESSION) {
         // It comes round again at the end of this session.
         const [{ max }] = await t
           .select({ max: sql<number>`coalesce(max(${sessionCards.ordinal}), 0)::int` })

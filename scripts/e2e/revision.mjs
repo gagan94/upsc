@@ -198,7 +198,7 @@ scenario("a", "Student: revise today's cards, make cards from a note, see trends
   s.step("search the card list", async ({ page }) => {
     await page.goto("/revision?filter=all");
     await page.getByRole("search").getByRole("searchbox").fill("Drafting");
-    await page.getByRole("search").getByRole("button", { name: "Search" }).click();
+    await page.getByRole("search").getByRole("searchbox").press("Enter");
     await page.waitForURL(/q=Drafting/);
     await see(page.getByText(front), "the card found by search");
   });

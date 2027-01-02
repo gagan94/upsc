@@ -2,11 +2,14 @@
 import type { CardState, Rating, RevisionCard } from "./types";
 
 export const RATINGS: { rating: Rating; label: string; hint: string; key: string }[] = [
-  { rating: "again", label: "Forgot", hint: "Back in 10 minutes", key: "1" },
+  { rating: "again", label: "Forgot", hint: "Once more this session", key: "1" },
   { rating: "hard", label: "Partly", hint: "A little later", key: "2" },
   { rating: "good", label: "Remembered", hint: "Next time", key: "3" },
   { rating: "easy", label: "Easy", hint: "Much later", key: "4" },
 ];
+
+/** Matches the API: a card forgotten this often in one session leaves it. */
+export const MAX_FORGOT_PER_SESSION = 2;
 
 export const CARD_TYPE_LABEL: Record<RevisionCard["type"], string> = { qa: "Question", cloze: "Fill the blank", mistake: "Mistake" };
 

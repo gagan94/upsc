@@ -115,6 +115,25 @@ describe('revision sessions api', () => {
     expect((await ans('s-3', s.id, x, 'good', 4)).body.error.code).toBe('session_closed');
   });
 
+  it('a card forgotten twice leaves the session instead of looping until it is remembered', async () => {
+    await mk('s-3b', 1);
+    const s = await start('s-3b');
+    const x = s.currentCardId;
+    const first = await ans('s-3b', s.id, x, 'again', 1);
+    expect(first.body.session).toMatchObject({ status: 'active', remaining: 1, currentCardId: x });
+    expect((await call('get', `/sessions/${s.id}`, 's-3b')).body.session.cards[0].forgot).toBe(1);
+    const second = await ans('s-3b', s.id, x, 'again', 2);
+    expect(second.body.session).toMatchObject({ status: 'finished', answered: 1, remaining: 0, currentCardId: null });
+    expect(second.body.card.state).toBe('learning');
+    const recap = (await call('get', `/sessions/${s.id}/recap`, 's-3b')).body;
+    expect(recap).toMatchObject({ reviewed: 1, ratings: { again: 2 } });
+    // It is still due today, so the student can come back to it.
+    expect((await overview('s-3b')).today.due).toBe(1);
+    // Undo brings it back into the session.
+    const undone = await call('post', `/sessions/${s.id}/undo`, 's-3b');
+    expect(undone.body.session).toMatchObject({ status: 'active', remaining: 1, currentCardId: x });
+  });
+
   it('answers for different cards can arrive in any order and at the same time', async () => {
     const ids = await mk('s-4', 4);
     const s = await start('s-4', { size: 4 });

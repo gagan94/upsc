@@ -7,13 +7,17 @@ import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/Button";
 import { apiFetch, ApiError } from "@/lib/api";
 import { Modal } from "@/components/ui/Modal";
-import { CARD_TYPE_LABEL, RATINGS, readQueue, sourceUrl, writeQueue, type QueuedAnswer } from "@/lib/revision";
+import { CARD_TYPE_LABEL, MAX_FORGOT_PER_SESSION, RATINGS, readQueue, sourceUrl, writeQueue, type QueuedAnswer } from "@/lib/revision";
 import type { Rating, RevisionSession, SessionCard } from "@/lib/types";
 
 /** Cards still to answer, current one first. */
 export function openCards(session: RevisionSession, queued: QueuedAnswer[]): SessionCard[] {
   const done = new Set(queued.filter((q) => q.rating !== "again").map((q) => q.cardId));
-  const open = session.cards.filter((c) => !c.answeredAt && !done.has(c.id));
+  // Forgets still waiting to be sent count too.
+  const open = session.cards
+    .filter((c) => !c.answeredAt && !done.has(c.id))
+    .map((c) => ({ ...c, forgot: (c.forgot ?? 0) + queued.filter((q) => q.cardId === c.id && q.rating === "again").length }))
+    .filter((c) => c.forgot < MAX_FORGOT_PER_SESSION);
   const i = open.findIndex((c) => c.id === session.currentCardId);
   return i > 0 ? [...open.slice(i), ...open.slice(0, i)] : open;
 }
@@ -85,14 +89,16 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
       setQueue(next);
       writeQueue(session.id, next);
       const rest = open.slice(1);
-      const after = rating === "again" ? [...rest, card] : rest;
-      if (rating !== "again") setDoneCount((n) => n + 1);
+      const forgot = (card.forgot ?? 0) + (rating === "again" ? 1 : 0);
+      const leaves = rating !== "again" || forgot >= MAX_FORGOT_PER_SESSION;
+      const after = leaves ? rest : [...rest, { ...card, forgot }];
+      if (leaves) setDoneCount((n) => n + 1);
       setOpen(after);
       setRevealed(false);
       setLastSynced(false);
       shownAt.current = Date.now();
       const ok = await flush();
-      if (ok) setLastSynced(rating !== "again");
+      if (ok) setLastSynced(leaves);
       if (ok && after.length === 0) finish();
     },
     [card, revealed, open, session.id, flush, finish],
@@ -118,6 +124,19 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
       router.push("/revision");
     } catch {
       setError("We couldn't pause the session. Please try again.");
+    }
+  };
+
+  const end = async () => {
+    if (!(await flush())) {
+      setError("Your last answers are still waiting to send. Check your connection and try again.");
+      return;
+    }
+    try {
+      await apiFetch(`/revision/sessions/${session.id}/finish`, { method: "POST" });
+      finish();
+    } catch {
+      setError("We couldn't end the session. Please try again.");
     }
   };
 
@@ -205,6 +224,9 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
           <Button variant="secondary" onClick={() => setPausing(false)}>
             Keep going
           </Button>
+          <Button variant="secondary" onClick={() => void end()}>
+            End session
+          </Button>
           <Button onClick={() => void pause()}>Pause</Button>
         </div>
       </Modal>
@@ -240,7 +262,7 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
           {RATINGS.map((r) => (
             <button key={r.rating} type="button" onClick={() => void rate(r.rating)} className="flex flex-col items-center rounded-card border border-border bg-surface px-3 py-3 text-sm hover:bg-bg">
               <span className="font-semibold text-text">{r.label}</span>
-              <span className="text-xs text-muted">{r.hint}</span>
+              <span className="text-xs text-muted">{r.rating === "again" && card.forgot ? "Try it another day" : r.hint}</span>
             </button>
           ))}
         </div>
