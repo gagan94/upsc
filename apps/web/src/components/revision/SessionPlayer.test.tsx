@@ -108,6 +108,19 @@ describe("SessionPlayer", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/revision/session/sess-1/recap"));
   });
 
+  it("goes to the results even when the last card is rated while an earlier answer is still sending", async () => {
+    let release = () => {};
+    apiFetch.mockImplementationOnce(() => new Promise((r) => (release = () => r({})))).mockResolvedValue({});
+    render(<SessionPlayer session={session([card("a", "Q one"), card("b", "Q two")])} />);
+    await rateWith(/Remembered/);
+    await waitFor(() => expect(screen.getByText("Q two")).toBeInTheDocument());
+    await rateWith(/Remembered/);
+    expect(push).not.toHaveBeenCalled();
+    release();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/revision/session/sess-1/recap"));
+    expect(apiFetch).toHaveBeenCalledTimes(2);
+  });
+
   it("can be ended early from the pause dialog", async () => {
     apiFetch.mockResolvedValue({});
     render(<SessionPlayer session={session([card("a", "Q one"), card("b", "Q two")])} />);

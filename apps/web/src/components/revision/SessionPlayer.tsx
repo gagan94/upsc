@@ -38,38 +38,44 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
   const [lastSynced, setLastSynced] = useState(false);
   const seq = useRef(Math.floor(Date.now() / 1000) % 1_000_000);
   const shownAt = useRef(Date.now());
-  const flushing = useRef(false);
+  const flushing = useRef<Promise<boolean> | null>(null);
   const queueRef = useRef(queue);
   queueRef.current = queue;
 
   const finish = useCallback(() => router.push(`/revision/session/${session.id}/recap`), [router, session.id]);
 
-  const flush = useCallback(async (): Promise<boolean> => {
-    if (flushing.current) return false;
-    flushing.current = true;
-    try {
-      while (queueRef.current.length) {
-        const a = queueRef.current[0];
-        try {
-          await apiFetch(`/revision/sessions/${session.id}/answer`, { method: "POST", body: JSON.stringify(a) });
-        } catch (e) {
-          // A rejected answer (not a network problem) must not block the ones behind it.
-          if (!(e instanceof ApiError) || e.status >= 500 || e.code === "network_error") return false;
-          if (e.code === "session_paused" || e.code === "session_closed") {
-            setError(e.code === "session_paused" ? "This session is paused. Resume it from Revision." : "This session has ended.");
-            return false;
-          }
+  const send = useCallback(async (): Promise<boolean> => {
+    const stop = (ok: boolean) => {
+      flushing.current = null;
+      return ok;
+    };
+    while (queueRef.current.length) {
+      const a = queueRef.current[0];
+      try {
+        await apiFetch(`/revision/sessions/${session.id}/answer`, { method: "POST", body: JSON.stringify(a) });
+      } catch (e) {
+        // A rejected answer (not a network problem) must not block the ones behind it.
+        if (!(e instanceof ApiError) || e.status >= 500 || e.code === "network_error") return stop(false);
+        if (e.code === "session_paused" || e.code === "session_closed") {
+          setError(e.code === "session_paused" ? "This session is paused. Resume it from Revision." : "This session has ended.");
+          return stop(false);
         }
-        const rest = queueRef.current.slice(1);
-        queueRef.current = rest;
-        setQueue(rest);
-        writeQueue(session.id, rest);
       }
-      return true;
-    } finally {
-      flushing.current = false;
+      const rest = queueRef.current.slice(1);
+      queueRef.current = rest;
+      setQueue(rest);
+      writeQueue(session.id, rest);
     }
+    return stop(true);
   }, [session.id]);
+
+  /** One sender at a time; anyone who asks while it is running waits for the same result. */
+  const flush = useCallback((): Promise<boolean> => {
+    // Nothing waiting and nobody sending: done. Otherwise `send` awaits at least once before it can release the slot.
+    if (!queueRef.current.length && !flushing.current) return Promise.resolve(true);
+    flushing.current ??= send();
+    return flushing.current;
+  }, [send]);
 
   useEffect(() => {
     void flush();

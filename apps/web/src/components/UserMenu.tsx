@@ -85,7 +85,7 @@ export function UserMenu({ user }: { user: UserView }) {
           <span className="text-sm font-semibold text-text">{user.name}</span>
           <span className="text-[11px] text-muted">UPSC aspirant</span>
         </span>
-        <Icon name="chevron-down" size={16} className="text-muted" />
+        <Icon name="chevron-down" size={16} className="hidden text-muted sm:block" />
       </button>
       {open ? (
         <div

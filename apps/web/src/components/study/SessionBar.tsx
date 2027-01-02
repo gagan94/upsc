@@ -25,8 +25,8 @@ export function SessionBar() {
   } else if (!session) {
     body = (
       <>
-        <span className="text-muted">No active session</span>
-        <span aria-hidden="true" className="text-muted">
+        <span className="hidden text-muted md:inline">No active session</span>
+        <span aria-hidden="true" className="hidden text-muted md:inline">
           ·
         </span>
         <button
@@ -68,7 +68,7 @@ export function SessionBar() {
   }
 
   return (
-    <div role="group" className="flex items-center gap-2 rounded-control border border-border bg-bg px-3 py-1.5 text-sm" aria-label="Study session">
+    <div role="group" className="flex items-center gap-2 whitespace-nowrap rounded-control border border-border bg-bg px-2 py-1.5 text-sm sm:px-3" aria-label="Study session">
       {body}
       {s.notice ? (
         <span role="status" className="text-xs text-muted">

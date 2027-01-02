@@ -51,7 +51,7 @@ export const TopBar = forwardRef<HTMLButtonElement, Props>(function TopBar(
 
   return (
     <>
-      <header className="flex h-20 shrink-0 items-center gap-3 border-b border-border bg-surface px-4 md:px-6">
+      <header className="flex min-h-20 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2 sm:gap-3 sm:px-4 md:px-6">
         <button
           type="button"
           aria-label={navOpen ? "Close navigation" : "Open navigation"}
@@ -62,13 +62,13 @@ export const TopBar = forwardRef<HTMLButtonElement, Props>(function TopBar(
         >
           <Icon name="menu" />
         </button>
-        <div className="flex items-center gap-3">
+        <div className="hidden items-center gap-3 sm:flex">
           <span className="text-lg font-bold text-primary">AI UPSC</span>
           <span className="hidden rounded-full border border-border bg-bg px-3 py-1 text-[11px] text-muted lg:inline">
             Demo · UPSC preparation
           </span>
         </div>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
           <SessionBar />
           <button
             ref={searchBtn}
@@ -96,7 +96,7 @@ export const TopBar = forwardRef<HTMLButtonElement, Props>(function TopBar(
             ref={askRef}
             type="button"
             onClick={() => onAskAi()}
-            className="rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-text"
+            className="hidden whitespace-nowrap rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-text sm:block"
           >
             Ask AI
           </button>
