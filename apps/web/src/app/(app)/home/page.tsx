@@ -11,7 +11,7 @@ import { TodaysPlanCard } from "@/components/home/TodaysPlanCard";
 import { WeekCard } from "@/components/home/WeekCard";
 import { ApiError } from "@/lib/api";
 import { serverApi } from "@/lib/server-api";
-import type { HomeView, ProfileView, RevisionOverview } from "@/lib/types";
+import type { HomeView, LearnProgress, ProfileView, RevisionOverview } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +31,7 @@ export default async function HomePage() {
   const { home, tz } = data;
   // Revision is optional on the Home page: a plan without it, or a hiccup, just shows the sample card.
   const revision = await serverApi<RevisionOverview>("/revision/overview").catch(() => null);
+  const learning = await serverApi<LearnProgress>("/learn/progress").catch(() => null);
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -47,12 +48,12 @@ export default async function HomePage() {
         <TodaysPlanCard plan={home.plan} />
         <PracticeCard practice={home.practice} tz={tz} />
         <WeekCard week={home.week} />
+        <ContinueLearningCard next={learning?.continue ?? null} />
       </div>
       <p role="note" className="rounded-control border border-border bg-surface px-3 py-2 text-[13px] font-semibold text-muted">
         Sample data: the cards below show example content until these features launch.
       </p>
       <div className="grid grid-cols-1 gap-gap md:grid-cols-2">
-        <ContinueLearningCard />
         <CurrentAffairsCard />
         <RevisionCard overview={revision} />
         <MentorshipCard />

@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const apiFetch = vi.fn();
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), apiFetch: (...a: unknown[]) => apiFetch(...a) }));
 
+// Reading progress has its own test; here it would take the queued API replies.
+vi.mock("@/components/learn/useReadingProgress", () => ({ useReadingProgress: vi.fn() }));
+
 import type { LessonDetail } from "@/lib/types";
 import { LessonReader } from "./LessonReader";
 

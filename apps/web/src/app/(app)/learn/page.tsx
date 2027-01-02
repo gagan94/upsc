@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { SubjectCard } from "@/components/SubjectCard";
+import { LearnHome } from "@/components/learn/LearnHome";
 import { ApiError } from "@/lib/api";
 import { serverApi } from "@/lib/server-api";
-import type { SubjectSummary } from "@/lib/types";
+import type { LearnProgress, SubjectSummary } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +17,8 @@ export default async function LearnPage() {
     else if (!(e instanceof ApiError)) throw e;
   }
   if (unauthenticated) redirect("/login");
+  // Progress is an extra: if it cannot be loaded the subjects are still listed.
+  const progress = subjects?.length ? await serverApi<LearnProgress>("/learn/progress").catch(() => null) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -40,11 +42,7 @@ export default async function LearnPage() {
           <p className="mt-1 text-sm text-muted">Subjects will appear here as soon as they are published.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-gap md:grid-cols-2 xl:grid-cols-3">
-          {subjects.map((s) => (
-            <SubjectCard key={s.id} subject={s} />
-          ))}
-        </div>
+        <LearnHome subjects={subjects} progress={progress?.subjects ? progress : null} />
       )}
     </div>
   );

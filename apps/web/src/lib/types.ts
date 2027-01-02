@@ -747,10 +747,11 @@ export interface LessonDetail {
   sections: { index: number; heading: string | null }[];
   previous: { id: string; title: string } | null;
   next: { id: string; title: string } | null;
+  progress?: LessonState;
 }
 export interface SubjectDetail {
   subject: { id: string; slug: string; title: string; description: string; gsPaper: string; locked: boolean };
-  modules: { id: string; title: string; summary: string; lessons: { id: string; title: string; estMinutes: number | null }[] }[];
+  modules: { id: string; title: string; summary: string; lessons: ({ id: string; title: string; estMinutes: number | null } & Partial<LessonState>)[] }[];
 }
 
 /* ---- Revision (GET /revision/*) ---- */
@@ -851,4 +852,30 @@ export interface CardSourceStatus {
   status: "none" | "ok" | "changed" | "unavailable";
   openUrl: string | null;
   current: { text: string; label: string } | null;
+}
+
+/* ---- Learn progress (GET /learn/progress, /learn/modules/:id/recap) ---- */
+export interface LessonState {
+  status: "not_started" | "in_progress" | "completed";
+  pct: number;
+  lastSection: number;
+}
+export interface SubjectProgress {
+  subjectId: string;
+  completed: number;
+  started: number;
+  total: number;
+}
+export interface LearnProgress {
+  continue: { lessonId: string; title: string; subject: string; module: string; pct: number; section: number } | null;
+  subjects: SubjectProgress[];
+}
+export interface ModuleRecap {
+  module: { id: string; title: string };
+  subject: { slug: string; title: string };
+  lessons: { id: string; title: string; status: LessonState["status"]; pct: number; cards: number; due: number }[];
+  completed: number;
+  total: number;
+  revision: { cards: number; due: number };
+  nextModule: { id: string; title: string; firstLessonId: string } | null;
 }

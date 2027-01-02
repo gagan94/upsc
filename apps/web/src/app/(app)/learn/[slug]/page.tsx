@@ -51,6 +51,11 @@ export default async function SubjectPage({ params }: { params: Promise<{ slug: 
             <h2 id={`m-${m.id}`} className="text-lg font-bold text-text">
               {m.title}
             </h2>
+            {subject.locked ? null : (
+              <Link href={`/learn/modules/${m.id}`} className="text-xs font-semibold text-primary hover:underline">
+                Module recap
+              </Link>
+            )}
             {m.summary ? <p className="mt-1 text-sm text-muted">{m.summary}</p> : null}
             <ul className="mt-2 flex flex-col gap-1">
               {m.lessons.map((l) => (
@@ -65,6 +70,11 @@ export default async function SubjectPage({ params }: { params: Promise<{ slug: 
                       {l.estMinutes ? <span className="ml-2 text-xs font-normal text-muted">{l.estMinutes} min</span> : null}
                     </Link>
                   )}
+                  {l.status === "completed" ? (
+                    <span className="ml-2 text-xs font-semibold text-text">✓ Done</span>
+                  ) : l.status === "in_progress" ? (
+                    <span className="ml-2 text-xs text-muted">{l.pct}% read</span>
+                  ) : null}
                 </li>
               ))}
             </ul>
