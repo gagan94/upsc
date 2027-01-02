@@ -196,7 +196,7 @@ export function SessionPlayer({ session }: { session: RevisionSession }) {
         <div className="h-full bg-primary" style={{ width: `${session.total ? (doneCount / session.total) * 100 : 0}%` }} />
       </div>
 
-      {queue.length ? <Banner tone="warning">Saved on this device. We'll send {queue.length === 1 ? "it" : "them"} when you're back online.</Banner> : null}
+      {queue.length ? <Banner tone="warning">Saved on this device. We&apos;ll send {queue.length === 1 ? "it" : "them"} when you&apos;re back online.</Banner> : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
 
       <Modal open={pausing} onClose={() => setPausing(false)} title="Pause session">

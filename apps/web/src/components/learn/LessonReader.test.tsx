@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "../planner/user-shim";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

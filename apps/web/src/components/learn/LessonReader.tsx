@@ -6,7 +6,6 @@ import { AddToRevisionButton } from "@/components/revision/AddToRevisionButton";
 import { AddToRevisionDialog } from "@/components/revision/AddToRevisionDialog";
 import { SaveToNotesDialog, type SourceSelection } from "@/components/notes/SaveToNotesDialog";
 import { blockText, sectionOfEachBlock } from "@/lib/lesson-blocks";
-import { topicPath } from "@/lib/notes-views";
 import type { LessonBlock, LessonDetail } from "@/lib/types";
 
 interface Pending {

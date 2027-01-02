@@ -142,7 +142,7 @@ export function RevisionOverview({
                 Choose cards
               </Button>
             </div>
-            {today.toReview === 0 ? <p className="mt-2 text-sm text-muted">You're all caught up. {scheduled.upcoming ? `${plural(scheduled.upcoming, "card")} coming up later.` : ""}</p> : null}
+            {today.toReview === 0 ? <p className="mt-2 text-sm text-muted">You&apos;re all caught up. {scheduled.upcoming ? `${plural(scheduled.upcoming, "card")} coming up later.` : ""}</p> : null}
           </section>
 
           {mistakes.total > 0 ? (
