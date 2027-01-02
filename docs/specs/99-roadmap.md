@@ -30,6 +30,18 @@ Planning assumptions (owner, see `DECISIONS.md` D15–D21): one developer now (t
 **Why seeded data works:** every earlier phase reads lessons, questions and articles from the real schema (`catalog`, `practice`, `affairs`); only the *source* of rows differs (seed script vs admin upload). Phase 8 adds authoring + the Learn UI and swaps content, with no rewrites.
 Parallelisation (when more developers join): streams A (Phases 2 + 8 content), B (3 + 4 AI), C (5 + 6 community/mentors).
 
+### Current status (2027-01-02)
+| Area | State |
+|---|---|
+| Phase 0, 1, 6 | Live |
+| Phase 2 Notes & Search (first version) | Merged to `main` and deployed |
+| Notes v2 (sections, saved passages, word search), lesson reader, Revision | Built on `claude/wizardly-goldberg-2h9gim`; tests and build pass; **not yet deployed** |
+| Phase 2 Current Affairs | Built on `claude/current-affairs`; **not merged**. Its migrations are numbered 0012-0013, which now clash with Notes v2: regenerate them after the new migrations when merging |
+| Phase 8 Learn | Being built next (ahead of Phases 3-5), with sample data |
+| Phases 3, 4 (Mains, progress), 5, 7, 9 | Not started (Phase 3 has a draft plan) |
+
+Revision features that wait on these areas are listed in `docs/superpowers/revision-followups.md`.
+
 ## 3. Cross-cutting epics (track separately)
 - Design system & tokens (Figma → code), responsive layouts (390 px frames exist), accessibility.
 - AI platform: gateway, prompt registry, eval harness, red-team suite, cost dashboards, safety policy.

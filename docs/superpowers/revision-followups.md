@@ -16,3 +16,15 @@ Built and tested: cards (Q&A, fill the blank, mistake), scheduler v1, sessions w
 - Card list: search, type and subject filters, Show more.
 - Start dialog: today's cards, my mistakes, bookmarked questions, selected notes, one subject. Pause asks first. Open source link in a session.
 - Still not built: the lesson-complete toggle and "revision due" in Learn (comes with Learn), card types Mains outline / Current affairs / handwritten-page recall (need Mains, Current Affairs and handwriting), AI-written cards, Ask AI "Flashcards" action, reminders delivery.
+
+## Wire in when the other areas are built
+Each item is part of the named phase's work: that phase is not done until its row is.
+
+| When this is built | Add to Revision | Status (2027-01-02) |
+|---|---|---|
+| Learn (Phase 8, plan tasks L7/L9) | "Add to revision" toggle on Lesson complete (first review next day); "Revision due" on the module recap and inside Learn; revision queue filtered to a lesson or module | Next to be built |
+| Mains writing (Phase 4) | `mains_outline` card type; cards from feedback and weak areas | Not started |
+| Current Affairs (branch `claude/current-affairs`) | "Add to revision" on an article (2-5 cards); `current_affairs` card type | Area is built on its branch, not merged; cards not wired |
+| Ask AI / AI core (Phase 3) | "Flashcards" action; AI card suggester replacing the rules in `suggester.ts` | Plan drafted, not approved |
+| Handwritten notes (Notes part 2) | "Save page as revision" (`note_recall` card) | Not started |
+| Notifications (Phase 7) | Send the revision reminder at the time saved in Settings | Not started |

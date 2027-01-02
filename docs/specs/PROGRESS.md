@@ -31,7 +31,11 @@ Status key: `[ ]` not started, `[~]` in progress / partial, `[x]` done (first dr
 | 99 | `99-roadmap.md` | Build phases, task-breakdown guidance, open decisions register | [x] |
 
 ## Next action
-Owner: run the Phase 2 go-live steps in `docs/demo/phase-2.md` (migration 0011, seed, `./scripts/deploy.sh` → `SMOKE OK`, then `scripts/e2e/phase2.mjs`). Then write the Phase 3 (AI core) plan; no product code until the owner approves it. Phases 0, 1 and 6 are live; Phase 2 **Notes & Search is built (not yet deployed)**; **Current Affairs (the rest of Phase 2) is deferred** (plan kept in `docs/superpowers/plans/`). Phases 3–5 and 7 are not started; Phase 8 (Learn) has only the catalog tables and a basic subject list.
+Status 2027-01-02 (details: `99-roadmap.md` §2 "Current status").
+1. **Deploy** Notes v2, the lesson reader and Revision (branch `claude/wizardly-goldberg-2h9gim`), then run `pnpm --filter @upsc/api notes:reindex` once.
+2. **Learn** with sample data, following `docs/superpowers/plans/2026-12-19-notes-revision-learn.md` (tasks L1-L10), including the Revision hooks in `docs/superpowers/revision-followups.md`.
+3. **Current Affairs:** built on `claude/current-affairs`, waiting to be merged. Renumber its migrations (0012-0013 clash), set `INGEST_SECRET` and `INGEST_MARK_SAMPLE=true` on Render.
+4. Live browser checks of all phases are batched at the end (owner decision 2026-12-09).
 
 ## Session log
 - 2026-10-27: Brainstorm done (see `DECISIONS.md`). Figma file fully indexed (`figma/FRAME_INDEX.md`, 1,041 top-level frames). Tracking files created. Spec writing started.
@@ -48,3 +52,4 @@ Owner: run the Phase 2 go-live steps in `docs/demo/phase-2.md` (migration 0011, 
 - 2026-12-08: Phase 2 narrowed to **Notes & Search** (Current Affairs deferred). Built on branch `claude/phase-2-implementation-plan-tislh3`: notes/notebooks/trash/search API, seed notes, notes overview, Tiptap editor with autosave + conflict handling, search page and ⌘K palette, `scripts/e2e/phase2.mjs`. Live migration, deploy and e2e run are pending the owner — see `docs/demo/phase-2.md` and `docs/superpowers/phase-2-followups.md`.
 - 2026-12-26: **Notes v2 built** on branch `claude/wizardly-goldberg-2h9gim` (sections, saved lesson passages with provenance, word-level search with where-from, notes home filters, notebook pages, Save-to-notes dialog). API 483 / web 764 tests pass. Live migrations 0012-0015, seed, `notes:reindex`, deploy and `scripts/e2e/notes-v2.mjs` run are pending the owner: see `docs/demo/notes-v2.md` and `docs/superpowers/notes-v2-followups.md`. **Next: Revision** (master plan `docs/superpowers/plans/2026-12-19-notes-revision-learn.md`), only after the owner confirms Notes live.
 - 2026-12-27: **Revision v1 built** on branch `claude/wizardly-goldberg-2h9gim` (cards, scheduler v1, sessions with undo/pause/offline queue, suggestions from notes and lessons, automatic mistake cards, recap, trends, Home card, Settings limits, 30 sample cards). API 582 / web 819 tests pass. Live migration 0016, seed, deploy and `scripts/e2e/revision.mjs` run are pending the owner: see `docs/demo/revision.md` and `docs/superpowers/revision-followups.md`. **Next: Learn** (master plan), after the owner confirms Revision live.
+- 2027-01-02: Status refreshed. Fixed lint errors that stopped the web production build and an editor test error that made `pnpm test` exit non-zero. Learn moved ahead of Phases 3-5 (owner request).
